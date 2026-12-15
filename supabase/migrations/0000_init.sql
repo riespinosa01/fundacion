@@ -1,8 +1,10 @@
 CREATE TYPE "public"."categoria_gasto" AS ENUM('veterinaria', 'medicinas', 'esterilizacion', 'alimento', 'arena_e_higiene', 'accesorios', 'transporte', 'otros');--> statement-breakpoint
+CREATE TYPE "public"."direccion_apoyo" AS ENUM('pedimos', 'nos_piden');--> statement-breakpoint
 CREATE TYPE "public"."direccion_mensaje" AS ENUM('entrante', 'saliente');--> statement-breakpoint
 CREATE TYPE "public"."especie" AS ENUM('perro', 'gato', 'otro');--> statement-breakpoint
 CREATE TYPE "public"."estado_adopcion" AS ENUM('recibida', 'en_revision', 'entrevista', 'visita', 'aprobada', 'rechazada', 'concretada', 'devuelta');--> statement-breakpoint
 CREATE TYPE "public"."estado_animal" AS ENUM('rescatado', 'en_tratamiento', 'en_hogar_temporal', 'en_adopcion', 'reservado', 'adoptado', 'fallecido');--> statement-breakpoint
+CREATE TYPE "public"."estado_apoyo" AS ENUM('borrador', 'enviada', 'aceptada', 'cumplida', 'rechazada', 'sin_respuesta');--> statement-breakpoint
 CREATE TYPE "public"."estado_boleto" AS ENUM('reservado', 'pagado', 'anulado');--> statement-breakpoint
 CREATE TYPE "public"."estado_campana" AS ENUM('borrador', 'activa', 'cerrada');--> statement-breakpoint
 CREATE TYPE "public"."estado_conversacion" AS ENUM('abierta', 'pendiente', 'cerrada');--> statement-breakpoint
@@ -17,11 +19,23 @@ CREATE TYPE "public"."formato_publicacion" AS ENUM('imagen', 'carrusel', 'reel',
 CREATE TYPE "public"."metodo_pago" AS ENUM('payphone_tarjeta', 'payphone_saldo', 'transferencia', 'efectivo', 'intermediario_eeuu', 'otro');--> statement-breakpoint
 CREATE TYPE "public"."red_social" AS ENUM('instagram', 'facebook');--> statement-breakpoint
 CREATE TYPE "public"."respuesta_pedido" AS ENUM('si', 'no', 'tal_vez', 'sin_respuesta');--> statement-breakpoint
-CREATE TYPE "public"."rol_persona" AS ENUM('donante', 'hogar_temporal', 'voluntaria', 'adoptante', 'transportista', 'veterinario', 'proveedor');--> statement-breakpoint
+CREATE TYPE "public"."rol_persona" AS ENUM('donante', 'hogar_temporal', 'voluntaria', 'adoptante', 'transportista', 'veterinario', 'proveedor', 'aliado_difusion');--> statement-breakpoint
 CREATE TYPE "public"."sexo" AS ENUM('macho', 'hembra', 'desconocido');--> statement-breakpoint
 CREATE TYPE "public"."tamano" AS ENUM('pequeno', 'mediano', 'grande');--> statement-breakpoint
+CREATE TYPE "public"."tipo_aliado" AS ENUM('influencer', 'fundacion', 'medio', 'marca', 'veterinaria', 'otro');--> statement-breakpoint
 CREATE TYPE "public"."tipo_campana" AS ENUM('animal', 'emergencia', 'general', 'rifa', 'padrinazgo');--> statement-breakpoint
 CREATE TYPE "public"."tipo_evento_animal" AS ENUM('rescate', 'atencion_veterinaria', 'vacuna', 'desparasitacion', 'esterilizacion', 'cambio_estado', 'cambio_hogar', 'actualizacion', 'adopcion', 'seguimiento_adopcion', 'devolucion', 'fallecimiento');--> statement-breakpoint
+CREATE TYPE "public"."tipo_persona" AS ENUM('persona', 'organizacion');--> statement-breakpoint
+CREATE TABLE "aliados" (
+	"persona_id" uuid PRIMARY KEY NOT NULL,
+	"tipo" "tipo_aliado" NOT NULL,
+	"temas" text[] DEFAULT '{}',
+	"canal_preferido" text DEFAULT 'whatsapp',
+	"notas" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "animal_eventos" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"animal_id" uuid NOT NULL,
@@ -125,6 +139,7 @@ CREATE TABLE "enlaces" (
 	"codigo" text NOT NULL,
 	"destino" text NOT NULL,
 	"publicacion_id" uuid,
+	"aliado_id" uuid,
 	"utm_source" text,
 	"utm_medium" text,
 	"utm_campaign" text,
@@ -242,6 +257,8 @@ CREATE TABLE "pagos" (
 	"payphone_transaction_id" text,
 	"comprobante_medio_id" uuid,
 	"publicacion_id" uuid,
+	"enlace_id" uuid,
+	"referido_por" uuid,
 	"utm_source" text,
 	"utm_medium" text,
 	"utm_campaign" text,
@@ -275,6 +292,7 @@ CREATE TABLE "persona_roles" (
 --> statement-breakpoint
 CREATE TABLE "personas" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"tipo" "tipo_persona" DEFAULT 'persona' NOT NULL,
 	"nombre" text NOT NULL,
 	"whatsapp" text,
 	"email" text,
@@ -330,6 +348,17 @@ CREATE TABLE "publicaciones" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "redes_persona" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"persona_id" uuid NOT NULL,
+	"red" text NOT NULL,
+	"usuario" text NOT NULL,
+	"seguidores_aprox" integer,
+	"actualizado_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "reembolsos" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"persona_id" uuid NOT NULL,
@@ -374,6 +403,25 @@ CREATE TABLE "solicitudes_adopcion" (
 	"estado" "estado_adopcion" DEFAULT 'recibida' NOT NULL,
 	"respuestas" jsonb,
 	"notas_internas" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "solicitudes_apoyo" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"direccion" "direccion_apoyo" NOT NULL,
+	"aliado_id" uuid NOT NULL,
+	"publicacion_id" uuid,
+	"animal_id" uuid,
+	"campana_id" uuid,
+	"enlace_id" uuid,
+	"pedido" text NOT NULL,
+	"canal" text DEFAULT 'whatsapp' NOT NULL,
+	"estado" "estado_apoyo" DEFAULT 'borrador' NOT NULL,
+	"enviada_at" timestamp with time zone,
+	"cumplida_at" timestamp with time zone,
+	"evidencia_url" text,
+	"mensaje_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -429,6 +477,7 @@ CREATE TABLE "usuarios" (
 	CONSTRAINT "usuarios_email_unique" UNIQUE("email")
 );
 --> statement-breakpoint
+ALTER TABLE "aliados" ADD CONSTRAINT "aliados_persona_id_personas_id_fk" FOREIGN KEY ("persona_id") REFERENCES "public"."personas"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "animal_eventos" ADD CONSTRAINT "animal_eventos_animal_id_animales_id_fk" FOREIGN KEY ("animal_id") REFERENCES "public"."animales"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "animal_eventos" ADD CONSTRAINT "animal_eventos_registrado_por_usuarios_id_fk" FOREIGN KEY ("registrado_por") REFERENCES "public"."usuarios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "animales" ADD CONSTRAINT "animales_rescatado_por_personas_id_fk" FOREIGN KEY ("rescatado_por") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -442,6 +491,7 @@ ALTER TABLE "conversaciones" ADD CONSTRAINT "conversaciones_persona_id_personas_
 ALTER TABLE "conversaciones" ADD CONSTRAINT "conversaciones_asignada_a_usuarios_id_fk" FOREIGN KEY ("asignada_a") REFERENCES "public"."usuarios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "disponibilidades" ADD CONSTRAINT "disponibilidades_persona_id_personas_id_fk" FOREIGN KEY ("persona_id") REFERENCES "public"."personas"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "enlaces" ADD CONSTRAINT "enlaces_publicacion_id_publicaciones_id_fk" FOREIGN KEY ("publicacion_id") REFERENCES "public"."publicaciones"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "enlaces" ADD CONSTRAINT "enlaces_aliado_id_personas_id_fk" FOREIGN KEY ("aliado_id") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "estancias" ADD CONSTRAINT "estancias_animal_id_animales_id_fk" FOREIGN KEY ("animal_id") REFERENCES "public"."animales"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "estancias" ADD CONSTRAINT "estancias_hogar_id_personas_id_fk" FOREIGN KEY ("hogar_id") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "gastos" ADD CONSTRAINT "gastos_animal_id_animales_id_fk" FOREIGN KEY ("animal_id") REFERENCES "public"."animales"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -465,6 +515,8 @@ ALTER TABLE "pagos" ADD CONSTRAINT "pagos_animal_id_animales_id_fk" FOREIGN KEY 
 ALTER TABLE "pagos" ADD CONSTRAINT "pagos_suscripcion_id_suscripciones_id_fk" FOREIGN KEY ("suscripcion_id") REFERENCES "public"."suscripciones"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pagos" ADD CONSTRAINT "pagos_comprobante_medio_id_medios_id_fk" FOREIGN KEY ("comprobante_medio_id") REFERENCES "public"."medios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pagos" ADD CONSTRAINT "pagos_publicacion_id_publicaciones_id_fk" FOREIGN KEY ("publicacion_id") REFERENCES "public"."publicaciones"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "pagos" ADD CONSTRAINT "pagos_enlace_id_enlaces_id_fk" FOREIGN KEY ("enlace_id") REFERENCES "public"."enlaces"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "pagos" ADD CONSTRAINT "pagos_referido_por_personas_id_fk" FOREIGN KEY ("referido_por") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pedidos_hogar" ADD CONSTRAINT "pedidos_hogar_animal_id_animales_id_fk" FOREIGN KEY ("animal_id") REFERENCES "public"."animales"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pedidos_hogar" ADD CONSTRAINT "pedidos_hogar_asignado_a_personas_id_fk" FOREIGN KEY ("asignado_a") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "persona_roles" ADD CONSTRAINT "persona_roles_persona_id_personas_id_fk" FOREIGN KEY ("persona_id") REFERENCES "public"."personas"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -473,6 +525,7 @@ ALTER TABLE "publicacion_medios" ADD CONSTRAINT "publicacion_medios_medio_id_med
 ALTER TABLE "publicaciones" ADD CONSTRAINT "publicaciones_animal_id_animales_id_fk" FOREIGN KEY ("animal_id") REFERENCES "public"."animales"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "publicaciones" ADD CONSTRAINT "publicaciones_campana_id_campanas_id_fk" FOREIGN KEY ("campana_id") REFERENCES "public"."campanas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "publicaciones" ADD CONSTRAINT "publicaciones_aprobada_por_usuarios_id_fk" FOREIGN KEY ("aprobada_por") REFERENCES "public"."usuarios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "redes_persona" ADD CONSTRAINT "redes_persona_persona_id_personas_id_fk" FOREIGN KEY ("persona_id") REFERENCES "public"."personas"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reembolsos" ADD CONSTRAINT "reembolsos_persona_id_personas_id_fk" FOREIGN KEY ("persona_id") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reembolsos" ADD CONSTRAINT "reembolsos_comprobante_medio_id_medios_id_fk" FOREIGN KEY ("comprobante_medio_id") REFERENCES "public"."medios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reembolsos" ADD CONSTRAINT "reembolsos_registrado_por_usuarios_id_fk" FOREIGN KEY ("registrado_por") REFERENCES "public"."usuarios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -481,6 +534,12 @@ ALTER TABLE "respuestas_pedido" ADD CONSTRAINT "respuestas_pedido_persona_id_per
 ALTER TABLE "rifas" ADD CONSTRAINT "rifas_campana_id_campanas_id_fk" FOREIGN KEY ("campana_id") REFERENCES "public"."campanas"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "solicitudes_adopcion" ADD CONSTRAINT "solicitudes_adopcion_animal_id_animales_id_fk" FOREIGN KEY ("animal_id") REFERENCES "public"."animales"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "solicitudes_adopcion" ADD CONSTRAINT "solicitudes_adopcion_persona_id_personas_id_fk" FOREIGN KEY ("persona_id") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "solicitudes_apoyo" ADD CONSTRAINT "solicitudes_apoyo_aliado_id_personas_id_fk" FOREIGN KEY ("aliado_id") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "solicitudes_apoyo" ADD CONSTRAINT "solicitudes_apoyo_publicacion_id_publicaciones_id_fk" FOREIGN KEY ("publicacion_id") REFERENCES "public"."publicaciones"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "solicitudes_apoyo" ADD CONSTRAINT "solicitudes_apoyo_animal_id_animales_id_fk" FOREIGN KEY ("animal_id") REFERENCES "public"."animales"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "solicitudes_apoyo" ADD CONSTRAINT "solicitudes_apoyo_campana_id_campanas_id_fk" FOREIGN KEY ("campana_id") REFERENCES "public"."campanas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "solicitudes_apoyo" ADD CONSTRAINT "solicitudes_apoyo_enlace_id_enlaces_id_fk" FOREIGN KEY ("enlace_id") REFERENCES "public"."enlaces"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "solicitudes_apoyo" ADD CONSTRAINT "solicitudes_apoyo_mensaje_id_mensajes_id_fk" FOREIGN KEY ("mensaje_id") REFERENCES "public"."mensajes"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "suscripciones" ADD CONSTRAINT "suscripciones_persona_id_personas_id_fk" FOREIGN KEY ("persona_id") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "suscripciones" ADD CONSTRAINT "suscripciones_campana_id_campanas_id_fk" FOREIGN KEY ("campana_id") REFERENCES "public"."campanas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "suscripciones" ADD CONSTRAINT "suscripciones_animal_id_animales_id_fk" FOREIGN KEY ("animal_id") REFERENCES "public"."animales"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -511,5 +570,7 @@ CREATE UNIQUE INDEX "personas_whatsapp_uq" ON "personas" USING btree ("whatsapp"
 CREATE INDEX "personas_email_idx" ON "personas" USING btree ("email");--> statement-breakpoint
 CREATE UNIQUE INDEX "plantillas_nombre_idioma_uq" ON "plantillas_whatsapp" USING btree ("nombre","idioma");--> statement-breakpoint
 CREATE INDEX "publicaciones_estado_idx" ON "publicaciones" USING btree ("estado","programada_para");--> statement-breakpoint
+CREATE UNIQUE INDEX "redes_persona_red_usuario_uq" ON "redes_persona" USING btree ("red","usuario");--> statement-breakpoint
 CREATE INDEX "reembolsos_persona_idx" ON "reembolsos" USING btree ("persona_id","fecha");--> statement-breakpoint
+CREATE INDEX "solicitudes_apoyo_aliado_idx" ON "solicitudes_apoyo" USING btree ("aliado_id","created_at");--> statement-breakpoint
 CREATE INDEX "suscripciones_proximo_cobro_idx" ON "suscripciones" USING btree ("estado","proximo_cobro");

@@ -1,0 +1,8 @@
+{
+  "name": "fundacion",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "typecheck": "tsc -p packages/db --noEmit"
+  }
+}

@@ -9,7 +9,7 @@ El nombre de la fundación aún no está decidido; este repositorio se renombrar
 | --- | --- |
 | `apps/web` | Next.js: sitio público (inicio, adopta, dona en ES/EN, FAQs, contacto, formularios). Panel interno en `/panel`, por crear. Ver `docs/web.md`. |
 | `packages/db` | Esquema de datos en Drizzle (`src/schema.ts`). |
-| `supabase/migrations` | SQL generado desde el esquema (`0000_init.sql`, 29 tablas). |
+| `supabase/migrations` | SQL generado desde el esquema (`0000_init.sql`, 32 tablas). |
 | `docs` | Plan, modelo de datos y decisiones. |
 
 ## Plan

@@ -68,6 +68,28 @@ export const rolPersona = pgEnum("rol_persona", [
   "transportista",
   "veterinario",
   "proveedor",
+  "aliado_difusion", // influencer, fundación aliada, medio, marca que repostea
+]);
+export const tipoPersona = pgEnum("tipo_persona", ["persona", "organizacion"]);
+export const tipoAliado = pgEnum("tipo_aliado", [
+  "influencer",
+  "fundacion",
+  "medio",
+  "marca",
+  "veterinaria",
+  "otro",
+]);
+export const direccionApoyo = pgEnum("direccion_apoyo", [
+  "pedimos", // la fundación pide que reposteen o ayuden
+  "nos_piden", // otra fundación o persona nos pide ayuda
+]);
+export const estadoApoyo = pgEnum("estado_apoyo", [
+  "borrador",
+  "enviada",
+  "aceptada",
+  "cumplida", // publicó, ayudó
+  "rechazada",
+  "sin_respuesta",
 ]);
 export const estadoRol = pgEnum("estado_rol", ["activo", "en_pausa", "baja"]);
 export const estadoPedidoHogar = pgEnum("estado_pedido_hogar", [
@@ -201,6 +223,7 @@ export const personas = pgTable(
   "personas",
   {
     id: id(),
+    tipo: tipoPersona("tipo").notNull().default("persona"),
     nombre: text("nombre").notNull(),
     /** Número en formato E.164 (+5939...). Identidad práctica en Ecuador. */
     whatsapp: text("whatsapp"),
@@ -222,6 +245,33 @@ export const personas = pgTable(
     index("personas_email_idx").on(t.email),
   ],
 );
+
+/** Cuentas en redes de una persona u organización (para aliados y donantes). */
+export const redesPersona = pgTable(
+  "redes_persona",
+  {
+    id: id(),
+    personaId: uuid("persona_id").notNull().references(() => personas.id, { onDelete: "cascade" }),
+    red: text("red").notNull(), // instagram, tiktok, facebook, x...
+    usuario: text("usuario").notNull(), // sin @
+    seguidoresAprox: integer("seguidores_aprox"),
+    actualizadoAt: timestamp("actualizado_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("redes_persona_red_usuario_uq").on(t.red, t.usuario)],
+);
+
+/** Perfil de aliado de difusión (1:1 con persona u organización). */
+export const aliados = pgTable("aliados", {
+  personaId: uuid("persona_id")
+    .primaryKey()
+    .references(() => personas.id, { onDelete: "cascade" }),
+  tipo: tipoAliado("tipo").notNull(),
+  temas: text("temas").array().default([]), // perros, gatos, Quito, adopción...
+  canalPreferido: text("canal_preferido").default("whatsapp"), // whatsapp | instagram_dm | email
+  notas: text("notas"),
+  ...timestamps,
+});
 
 export const personaRoles = pgTable(
   "persona_roles",
@@ -509,6 +559,8 @@ export const pagos = pgTable(
     comprobanteMedioId: uuid("comprobante_medio_id").references(() => medios.id),
     // Atribución
     publicacionId: uuid("publicacion_id").references(() => publicaciones.id),
+    enlaceId: uuid("enlace_id").references(() => enlaces.id),
+    referidoPor: uuid("referido_por").references(() => personas.id), // aliado que trajo la donación
     utmSource: text("utm_source"),
     utmMedium: text("utm_medium"),
     utmCampaign: text("utm_campaign"),
@@ -620,6 +672,8 @@ export const enlaces = pgTable(
     codigo: text("codigo").notNull(),
     destino: text("destino").notNull(),
     publicacionId: uuid("publicacion_id").references(() => publicaciones.id),
+    /** Aliado que comparte este link: sus clics y donaciones se le atribuyen. */
+    aliadoId: uuid("aliado_id").references(() => personas.id),
     utmSource: text("utm_source"),
     utmMedium: text("utm_medium"),
     utmCampaign: text("utm_campaign"),
@@ -627,6 +681,32 @@ export const enlaces = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("enlaces_codigo_uq").on(t.codigo)],
+);
+
+/**
+ * Pedidos de apoyo en ambas direcciones: la fundación pide a un aliado que
+ * repostee algo, o un aliado/otra fundación nos pide ayuda.
+ */
+export const solicitudesApoyo = pgTable(
+  "solicitudes_apoyo",
+  {
+    id: id(),
+    direccion: direccionApoyo("direccion").notNull(),
+    aliadoId: uuid("aliado_id").notNull().references(() => personas.id),
+    publicacionId: uuid("publicacion_id").references(() => publicaciones.id),
+    animalId: uuid("animal_id").references(() => animales.id),
+    campanaId: uuid("campana_id").references(() => campanas.id),
+    enlaceId: uuid("enlace_id").references(() => enlaces.id), // link propio del aliado
+    pedido: text("pedido").notNull(), // qué se pidió
+    canal: text("canal").notNull().default("whatsapp"),
+    estado: estadoApoyo("estado").notNull().default("borrador"),
+    enviadaAt: timestamp("enviada_at", { withTimezone: true }),
+    cumplidaAt: timestamp("cumplida_at", { withTimezone: true }),
+    evidenciaUrl: text("evidencia_url"), // link al repost o historia
+    mensajeId: uuid("mensaje_id").references(() => mensajes.id),
+    ...timestamps,
+  },
+  (t) => [index("solicitudes_apoyo_aliado_idx").on(t.aliadoId, t.createdAt)],
 );
 
 // ─── WhatsApp ───────────────────────────────────────────────────────────────

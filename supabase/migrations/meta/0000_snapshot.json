@@ -1,9 +1,83 @@
 {
-  "id": "3d997a6e-3a92-4233-bfb8-cdea9ad5c266",
+  "id": "e6a1fbe5-8b90-4c85-bf65-85b6a2f9cf59",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.aliados": {
+      "name": "aliados",
+      "schema": "",
+      "columns": {
+        "persona_id": {
+          "name": "persona_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "tipo_aliado",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "temas": {
+          "name": "temas",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'{}'"
+        },
+        "canal_preferido": {
+          "name": "canal_preferido",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'whatsapp'"
+        },
+        "notas": {
+          "name": "notas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "aliados_persona_id_personas_id_fk": {
+          "name": "aliados_persona_id_personas_id_fk",
+          "tableFrom": "aliados",
+          "tableTo": "personas",
+          "columnsFrom": [
+            "persona_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.animal_eventos": {
       "name": "animal_eventos",
       "schema": "",
@@ -916,6 +990,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "aliado_id": {
+          "name": "aliado_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "utm_source": {
           "name": "utm_source",
           "type": "text",
@@ -980,6 +1060,19 @@
           "tableTo": "publicaciones",
           "columnsFrom": [
             "publicacion_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "enlaces_aliado_id_personas_id_fk": {
+          "name": "enlaces_aliado_id_personas_id_fk",
+          "tableFrom": "enlaces",
+          "tableTo": "personas",
+          "columnsFrom": [
+            "aliado_id"
           ],
           "columnsTo": [
             "id"
@@ -2017,6 +2110,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "enlace_id": {
+          "name": "enlace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referido_por": {
+          "name": "referido_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "utm_source": {
           "name": "utm_source",
           "type": "text",
@@ -2193,6 +2298,32 @@
           "tableTo": "publicaciones",
           "columnsFrom": [
             "publicacion_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pagos_enlace_id_enlaces_id_fk": {
+          "name": "pagos_enlace_id_enlaces_id_fk",
+          "tableFrom": "pagos",
+          "tableTo": "enlaces",
+          "columnsFrom": [
+            "enlace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pagos_referido_por_personas_id_fk": {
+          "name": "pagos_referido_por_personas_id_fk",
+          "tableFrom": "pagos",
+          "tableTo": "personas",
+          "columnsFrom": [
+            "referido_por"
           ],
           "columnsTo": [
             "id"
@@ -2393,6 +2524,14 @@
           "primaryKey": true,
           "notNull": true,
           "default": "gen_random_uuid()"
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "tipo_persona",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'persona'"
         },
         "nombre": {
           "name": "nombre",
@@ -2871,6 +3010,106 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.redes_persona": {
+      "name": "redes_persona",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "persona_id": {
+          "name": "persona_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "red": {
+          "name": "red",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "usuario": {
+          "name": "usuario",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seguidores_aprox": {
+          "name": "seguidores_aprox",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actualizado_at": {
+          "name": "actualizado_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "redes_persona_red_usuario_uq": {
+          "name": "redes_persona_red_usuario_uq",
+          "columns": [
+            {
+              "expression": "red",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "usuario",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "redes_persona_persona_id_personas_id_fk": {
+          "name": "redes_persona_persona_id_personas_id_fk",
+          "tableFrom": "redes_persona",
+          "tableTo": "personas",
+          "columnsFrom": [
+            "persona_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.reembolsos": {
       "name": "reembolsos",
       "schema": "",
@@ -3274,6 +3513,223 @@
           "tableTo": "personas",
           "columnsFrom": [
             "persona_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.solicitudes_apoyo": {
+      "name": "solicitudes_apoyo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "direccion": {
+          "name": "direccion",
+          "type": "direccion_apoyo",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aliado_id": {
+          "name": "aliado_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "publicacion_id": {
+          "name": "publicacion_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "animal_id": {
+          "name": "animal_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "campana_id": {
+          "name": "campana_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "enlace_id": {
+          "name": "enlace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pedido": {
+          "name": "pedido",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "canal": {
+          "name": "canal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'whatsapp'"
+        },
+        "estado": {
+          "name": "estado",
+          "type": "estado_apoyo",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'borrador'"
+        },
+        "enviada_at": {
+          "name": "enviada_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cumplida_at": {
+          "name": "cumplida_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "evidencia_url": {
+          "name": "evidencia_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mensaje_id": {
+          "name": "mensaje_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "solicitudes_apoyo_aliado_idx": {
+          "name": "solicitudes_apoyo_aliado_idx",
+          "columns": [
+            {
+              "expression": "aliado_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "solicitudes_apoyo_aliado_id_personas_id_fk": {
+          "name": "solicitudes_apoyo_aliado_id_personas_id_fk",
+          "tableFrom": "solicitudes_apoyo",
+          "tableTo": "personas",
+          "columnsFrom": [
+            "aliado_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "solicitudes_apoyo_publicacion_id_publicaciones_id_fk": {
+          "name": "solicitudes_apoyo_publicacion_id_publicaciones_id_fk",
+          "tableFrom": "solicitudes_apoyo",
+          "tableTo": "publicaciones",
+          "columnsFrom": [
+            "publicacion_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "solicitudes_apoyo_animal_id_animales_id_fk": {
+          "name": "solicitudes_apoyo_animal_id_animales_id_fk",
+          "tableFrom": "solicitudes_apoyo",
+          "tableTo": "animales",
+          "columnsFrom": [
+            "animal_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "solicitudes_apoyo_campana_id_campanas_id_fk": {
+          "name": "solicitudes_apoyo_campana_id_campanas_id_fk",
+          "tableFrom": "solicitudes_apoyo",
+          "tableTo": "campanas",
+          "columnsFrom": [
+            "campana_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "solicitudes_apoyo_enlace_id_enlaces_id_fk": {
+          "name": "solicitudes_apoyo_enlace_id_enlaces_id_fk",
+          "tableFrom": "solicitudes_apoyo",
+          "tableTo": "enlaces",
+          "columnsFrom": [
+            "enlace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "solicitudes_apoyo_mensaje_id_mensajes_id_fk": {
+          "name": "solicitudes_apoyo_mensaje_id_mensajes_id_fk",
+          "tableFrom": "solicitudes_apoyo",
+          "tableTo": "mensajes",
+          "columnsFrom": [
+            "mensaje_id"
           ],
           "columnsTo": [
             "id"
@@ -3739,6 +4195,14 @@
         "otros"
       ]
     },
+    "public.direccion_apoyo": {
+      "name": "direccion_apoyo",
+      "schema": "public",
+      "values": [
+        "pedimos",
+        "nos_piden"
+      ]
+    },
     "public.direccion_mensaje": {
       "name": "direccion_mensaje",
       "schema": "public",
@@ -3781,6 +4245,18 @@
         "reservado",
         "adoptado",
         "fallecido"
+      ]
+    },
+    "public.estado_apoyo": {
+      "name": "estado_apoyo",
+      "schema": "public",
+      "values": [
+        "borrador",
+        "enviada",
+        "aceptada",
+        "cumplida",
+        "rechazada",
+        "sin_respuesta"
       ]
     },
     "public.estado_boleto": {
@@ -3931,7 +4407,8 @@
         "adoptante",
         "transportista",
         "veterinario",
-        "proveedor"
+        "proveedor",
+        "aliado_difusion"
       ]
     },
     "public.sexo": {
@@ -3950,6 +4427,18 @@
         "pequeno",
         "mediano",
         "grande"
+      ]
+    },
+    "public.tipo_aliado": {
+      "name": "tipo_aliado",
+      "schema": "public",
+      "values": [
+        "influencer",
+        "fundacion",
+        "medio",
+        "marca",
+        "veterinaria",
+        "otro"
       ]
     },
     "public.tipo_campana": {
@@ -3979,6 +4468,14 @@
         "seguimiento_adopcion",
         "devolucion",
         "fallecimiento"
+      ]
+    },
+    "public.tipo_persona": {
+      "name": "tipo_persona",
+      "schema": "public",
+      "values": [
+        "persona",
+        "organizacion"
       ]
     }
   },

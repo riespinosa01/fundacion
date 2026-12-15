@@ -1,5 +1,5 @@
 {
-  "id": "c8a47a9c-8645-40c9-bf93-6abfdb5e5963",
+  "id": "3d997a6e-3a92-4233-bfb8-cdea9ad5c266",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1210,18 +1210,6 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "animal_id": {
-          "name": "animal_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "campana_id": {
-          "name": "campana_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "categoria": {
           "name": "categoria",
           "type": "categoria_gasto",
@@ -1247,8 +1235,52 @@
           "primaryKey": false,
           "notNull": true
         },
+        "animal_id": {
+          "name": "animal_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "campana_id": {
+          "name": "campana_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estancia_id": {
+          "name": "estancia_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "traslado_id": {
+          "name": "traslado_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "proveedor_id": {
           "name": "proveedor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pagado_por": {
+          "name": "pagado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado_reembolso": {
+          "name": "estado_reembolso",
+          "type": "estado_reembolso",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'no_aplica'"
+        },
+        "reembolso_id": {
+          "name": "reembolso_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -1310,6 +1342,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "gastos_reembolso_idx": {
+          "name": "gastos_reembolso_idx",
+          "columns": [
+            {
+              "expression": "pagado_por",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "estado_reembolso",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1339,12 +1392,64 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "gastos_estancia_id_estancias_id_fk": {
+          "name": "gastos_estancia_id_estancias_id_fk",
+          "tableFrom": "gastos",
+          "tableTo": "estancias",
+          "columnsFrom": [
+            "estancia_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "gastos_traslado_id_traslados_id_fk": {
+          "name": "gastos_traslado_id_traslados_id_fk",
+          "tableFrom": "gastos",
+          "tableTo": "traslados",
+          "columnsFrom": [
+            "traslado_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "gastos_proveedor_id_personas_id_fk": {
           "name": "gastos_proveedor_id_personas_id_fk",
           "tableFrom": "gastos",
           "tableTo": "personas",
           "columnsFrom": [
             "proveedor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "gastos_pagado_por_personas_id_fk": {
+          "name": "gastos_pagado_por_personas_id_fk",
+          "tableFrom": "gastos",
+          "tableTo": "personas",
+          "columnsFrom": [
+            "pagado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "gastos_reembolso_id_reembolsos_id_fk": {
+          "name": "gastos_reembolso_id_reembolsos_id_fk",
+          "tableFrom": "gastos",
+          "tableTo": "reembolsos",
+          "columnsFrom": [
+            "reembolso_id"
           ],
           "columnsTo": [
             "id"
@@ -2766,6 +2871,146 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.reembolsos": {
+      "name": "reembolsos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "persona_id": {
+          "name": "persona_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto_centavos": {
+          "name": "monto_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metodo": {
+          "name": "metodo",
+          "type": "metodo_pago",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'transferencia'"
+        },
+        "comprobante_medio_id": {
+          "name": "comprobante_medio_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nota": {
+          "name": "nota",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "registrado_por": {
+          "name": "registrado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "reembolsos_persona_idx": {
+          "name": "reembolsos_persona_idx",
+          "columns": [
+            {
+              "expression": "persona_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "reembolsos_persona_id_personas_id_fk": {
+          "name": "reembolsos_persona_id_personas_id_fk",
+          "tableFrom": "reembolsos",
+          "tableTo": "personas",
+          "columnsFrom": [
+            "persona_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reembolsos_comprobante_medio_id_medios_id_fk": {
+          "name": "reembolsos_comprobante_medio_id_medios_id_fk",
+          "tableFrom": "reembolsos",
+          "tableTo": "medios",
+          "columnsFrom": [
+            "comprobante_medio_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reembolsos_registrado_por_usuarios_id_fk": {
+          "name": "reembolsos_registrado_por_usuarios_id_fk",
+          "tableFrom": "reembolsos",
+          "tableTo": "usuarios",
+          "columnsFrom": [
+            "registrado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.respuestas_pedido": {
       "name": "respuestas_pedido",
       "schema": "",
@@ -3349,12 +3594,6 @@
           "notNull": true,
           "default": "'pendiente'"
         },
-        "costo_centavos": {
-          "name": "costo_centavos",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "nota": {
           "name": "nota",
           "type": "text",
@@ -3492,10 +3731,11 @@
       "values": [
         "veterinaria",
         "medicinas",
-        "alimento",
         "esterilizacion",
+        "alimento",
+        "arena_e_higiene",
+        "accesorios",
         "transporte",
-        "insumos",
         "otros"
       ]
     },
@@ -3599,6 +3839,17 @@
         "programada",
         "publicada",
         "fallida"
+      ]
+    },
+    "public.estado_reembolso": {
+      "name": "estado_reembolso",
+      "schema": "public",
+      "values": [
+        "no_aplica",
+        "pendiente",
+        "aprobado",
+        "reembolsado",
+        "rechazado"
       ]
     },
     "public.estado_rol": {

@@ -1,13 +1,13 @@
 # Modelo de datos
 
-Esquema: `packages/db/src/schema.ts`. Migración: `supabase/migrations/0000_init.sql` (28 tablas, probada en PostgreSQL 16).
+Esquema: `packages/db/src/schema.ts`. Migración: `supabase/migrations/0000_init.sql` (29 tablas, probada en PostgreSQL 16).
 
 ## Ejes
 
 - **Animales:** `animales`, `animal_eventos` (historial), `estancias` (dónde estuvo), `medios`.
 - **Personas:** `personas` (una sola tabla), `persona_roles`, `hogares_temporales`, `disponibilidades`.
 - **Coordinación:** `pedidos_hogar`, `respuestas_pedido`, `traslados`, `solicitudes_adopcion`.
-- **Dinero:** `campanas`, `rifas`, `boletos`, `pagos`, `suscripciones`, `tarjetas`, `gastos`.
+- **Dinero:** `campanas`, `rifas`, `boletos`, `pagos`, `suscripciones`, `tarjetas`, `gastos`, `reembolsos`.
 - **Contenido:** `publicaciones`, `publicacion_medios`, `enlaces`.
 - **WhatsApp:** `plantillas_whatsapp`, `conversaciones`, `mensajes`.
 - **Sistema:** `fundacion`, `usuarios`, `auditoria`.
@@ -20,4 +20,5 @@ Esquema: `packages/db/src/schema.ts`. Migración: `supabase/migrations/0000_init
 4. **Pagos fuera de Payphone desde el día uno.** `pagos.metodo` admite transferencia y efectivo.
 5. **Atribución en cada pago.** `publicacion_id` y UTM en `pagos` y `enlaces`: qué contenido recauda, y conversiones para Ad Grants.
 6. **Datos personales.** Consentimientos en `personas` (LOPDP); el token de tarjeta se guarda cifrado.
-7. **Idempotencia.** `pagos.client_transaction_id`, `mensajes.wa_message_id` y `boletos (rifa_id, numero)` son únicos.
+7. **Gastos de bolsillo y reembolsos.** Un gasto puede ser de cualquier tipo (comida, arena, platos, veterinario, transporte) y opcionalmente se liga a un animal, una estancia o un traslado. Si lo pagó una persona (`gastos.pagado_por`), queda `pendiente` de reembolso; al devolverle el dinero se crea un `reembolso` que agrupa esos gastos. El costo de un traslado también es un gasto.
+8. **Idempotencia.** `pagos.client_transaction_id`, `mensajes.wa_message_id` y `boletos (rifa_id, numero)` son únicos.

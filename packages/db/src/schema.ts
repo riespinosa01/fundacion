@@ -126,11 +126,19 @@ export const estadoSuscripcion = pgEnum("estado_suscripcion", [
 export const categoriaGasto = pgEnum("categoria_gasto", [
   "veterinaria",
   "medicinas",
-  "alimento",
   "esterilizacion",
+  "alimento",
+  "arena_e_higiene",
+  "accesorios", // platos, camas, correas, transportadoras
   "transporte",
-  "insumos",
   "otros",
+]);
+export const estadoReembolso = pgEnum("estado_reembolso", [
+  "no_aplica", // lo pagó la fundación directamente
+  "pendiente", // lo pagó una persona y hay que devolvérselo
+  "aprobado",
+  "reembolsado",
+  "rechazado",
 ]);
 export const redSocial = pgEnum("red_social", ["instagram", "facebook"]);
 export const formatoPublicacion = pgEnum("formato_publicacion", [
@@ -376,8 +384,7 @@ export const traslados = pgTable("traslados", {
   fechaHora: timestamp("fecha_hora", { withTimezone: true }).notNull(),
   conductorId: uuid("conductor_id").references(() => personas.id),
   estado: estadoTraslado("estado").notNull().default("pendiente"),
-  costoCentavos: integer("costo_centavos"),
-  nota: text("nota"),
+  nota: text("nota"), // el costo del traslado va en gastos (traslado_id)
   ...timestamps,
 });
 
@@ -516,25 +523,59 @@ export const pagos = pgTable(
   ],
 );
 
-/** Cada egreso, para rendir cuentas por animal y campaña. */
+/**
+ * Reembolso a una persona (hogar temporal, voluntaria, transportista) que pagó
+ * gastos de su bolsillo. Agrupa varios gastos en una sola transferencia.
+ */
+export const reembolsos = pgTable(
+  "reembolsos",
+  {
+    id: id(),
+    personaId: uuid("persona_id").notNull().references(() => personas.id),
+    montoCentavos: integer("monto_centavos").notNull(),
+    fecha: date("fecha").notNull(),
+    metodo: metodoPago("metodo").notNull().default("transferencia"),
+    comprobanteMedioId: uuid("comprobante_medio_id").references(() => medios.id),
+    nota: text("nota"),
+    registradoPor: uuid("registrado_por").references(() => usuarios.id),
+    ...timestamps,
+  },
+  (t) => [index("reembolsos_persona_idx").on(t.personaId, t.fecha)],
+);
+
+/**
+ * Cada egreso, para rendir cuentas por animal y campaña.
+ * Si lo pagó una persona de su bolsillo (pagado_por), queda pendiente de
+ * reembolso hasta que se incluye en un reembolso.
+ */
 export const gastos = pgTable(
   "gastos",
   {
     id: id(),
-    animalId: uuid("animal_id").references(() => animales.id),
-    campanaId: uuid("campana_id").references(() => campanas.id),
     categoria: categoriaGasto("categoria").notNull(),
     descripcion: text("descripcion"),
     montoCentavos: integer("monto_centavos").notNull(),
     fecha: date("fecha").notNull(),
+    // A qué corresponde (todo opcional: un gasto general no lleva ninguno)
+    animalId: uuid("animal_id").references(() => animales.id),
+    campanaId: uuid("campana_id").references(() => campanas.id),
+    estanciaId: uuid("estancia_id").references(() => estancias.id),
+    trasladoId: uuid("traslado_id").references(() => traslados.id),
+    // Quién vendió y quién pagó
     proveedorId: uuid("proveedor_id").references(() => personas.id),
+    pagadoPor: uuid("pagado_por").references(() => personas.id), // null = la fundación
+    estadoReembolso: estadoReembolso("estado_reembolso").notNull().default("no_aplica"),
+    reembolsoId: uuid("reembolso_id").references(() => reembolsos.id),
     comprobanteMedioId: uuid("comprobante_medio_id").references(() => medios.id),
     registradoPor: uuid("registrado_por").references(() => usuarios.id),
     ...timestamps,
   },
-  (t) => [index("gastos_animal_idx").on(t.animalId), index("gastos_campana_idx").on(t.campanaId)],
+  (t) => [
+    index("gastos_animal_idx").on(t.animalId),
+    index("gastos_campana_idx").on(t.campanaId),
+    index("gastos_reembolso_idx").on(t.pagadoPor, t.estadoReembolso),
+  ],
 );
-
 // ─── Contenido ──────────────────────────────────────────────────────────────
 
 export const publicaciones = pgTable(

@@ -1,4 +1,4 @@
-CREATE TYPE "public"."categoria_gasto" AS ENUM('veterinaria', 'medicinas', 'alimento', 'esterilizacion', 'transporte', 'insumos', 'otros');--> statement-breakpoint
+CREATE TYPE "public"."categoria_gasto" AS ENUM('veterinaria', 'medicinas', 'esterilizacion', 'alimento', 'arena_e_higiene', 'accesorios', 'transporte', 'otros');--> statement-breakpoint
 CREATE TYPE "public"."direccion_mensaje" AS ENUM('entrante', 'saliente');--> statement-breakpoint
 CREATE TYPE "public"."especie" AS ENUM('perro', 'gato', 'otro');--> statement-breakpoint
 CREATE TYPE "public"."estado_adopcion" AS ENUM('recibida', 'en_revision', 'entrevista', 'visita', 'aprobada', 'rechazada', 'concretada', 'devuelta');--> statement-breakpoint
@@ -9,6 +9,7 @@ CREATE TYPE "public"."estado_conversacion" AS ENUM('abierta', 'pendiente', 'cerr
 CREATE TYPE "public"."estado_pago" AS ENUM('pendiente', 'aprobado', 'rechazado', 'reembolsado', 'anulado');--> statement-breakpoint
 CREATE TYPE "public"."estado_pedido_hogar" AS ENUM('abierto', 'asignado', 'cancelado');--> statement-breakpoint
 CREATE TYPE "public"."estado_publicacion" AS ENUM('borrador', 'aprobada', 'programada', 'publicada', 'fallida');--> statement-breakpoint
+CREATE TYPE "public"."estado_reembolso" AS ENUM('no_aplica', 'pendiente', 'aprobado', 'reembolsado', 'rechazado');--> statement-breakpoint
 CREATE TYPE "public"."estado_rol" AS ENUM('activo', 'en_pausa', 'baja');--> statement-breakpoint
 CREATE TYPE "public"."estado_suscripcion" AS ENUM('activa', 'en_pausa', 'fallida', 'cancelada');--> statement-breakpoint
 CREATE TYPE "public"."estado_traslado" AS ENUM('pendiente', 'confirmado', 'realizado', 'cancelado');--> statement-breakpoint
@@ -160,13 +161,18 @@ CREATE TABLE "fundacion" (
 --> statement-breakpoint
 CREATE TABLE "gastos" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"animal_id" uuid,
-	"campana_id" uuid,
 	"categoria" "categoria_gasto" NOT NULL,
 	"descripcion" text,
 	"monto_centavos" integer NOT NULL,
 	"fecha" date NOT NULL,
+	"animal_id" uuid,
+	"campana_id" uuid,
+	"estancia_id" uuid,
+	"traslado_id" uuid,
 	"proveedor_id" uuid,
+	"pagado_por" uuid,
+	"estado_reembolso" "estado_reembolso" DEFAULT 'no_aplica' NOT NULL,
+	"reembolso_id" uuid,
 	"comprobante_medio_id" uuid,
 	"registrado_por" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -324,6 +330,19 @@ CREATE TABLE "publicaciones" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "reembolsos" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"persona_id" uuid NOT NULL,
+	"monto_centavos" integer NOT NULL,
+	"fecha" date NOT NULL,
+	"metodo" "metodo_pago" DEFAULT 'transferencia' NOT NULL,
+	"comprobante_medio_id" uuid,
+	"nota" text,
+	"registrado_por" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "respuestas_pedido" (
 	"pedido_id" uuid NOT NULL,
 	"persona_id" uuid NOT NULL,
@@ -395,7 +414,6 @@ CREATE TABLE "traslados" (
 	"fecha_hora" timestamp with time zone NOT NULL,
 	"conductor_id" uuid,
 	"estado" "estado_traslado" DEFAULT 'pendiente' NOT NULL,
-	"costo_centavos" integer,
 	"nota" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
@@ -428,7 +446,11 @@ ALTER TABLE "estancias" ADD CONSTRAINT "estancias_animal_id_animales_id_fk" FORE
 ALTER TABLE "estancias" ADD CONSTRAINT "estancias_hogar_id_personas_id_fk" FOREIGN KEY ("hogar_id") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "gastos" ADD CONSTRAINT "gastos_animal_id_animales_id_fk" FOREIGN KEY ("animal_id") REFERENCES "public"."animales"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "gastos" ADD CONSTRAINT "gastos_campana_id_campanas_id_fk" FOREIGN KEY ("campana_id") REFERENCES "public"."campanas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "gastos" ADD CONSTRAINT "gastos_estancia_id_estancias_id_fk" FOREIGN KEY ("estancia_id") REFERENCES "public"."estancias"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "gastos" ADD CONSTRAINT "gastos_traslado_id_traslados_id_fk" FOREIGN KEY ("traslado_id") REFERENCES "public"."traslados"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "gastos" ADD CONSTRAINT "gastos_proveedor_id_personas_id_fk" FOREIGN KEY ("proveedor_id") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "gastos" ADD CONSTRAINT "gastos_pagado_por_personas_id_fk" FOREIGN KEY ("pagado_por") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "gastos" ADD CONSTRAINT "gastos_reembolso_id_reembolsos_id_fk" FOREIGN KEY ("reembolso_id") REFERENCES "public"."reembolsos"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "gastos" ADD CONSTRAINT "gastos_comprobante_medio_id_medios_id_fk" FOREIGN KEY ("comprobante_medio_id") REFERENCES "public"."medios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "gastos" ADD CONSTRAINT "gastos_registrado_por_usuarios_id_fk" FOREIGN KEY ("registrado_por") REFERENCES "public"."usuarios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "hogares_temporales" ADD CONSTRAINT "hogares_temporales_persona_id_personas_id_fk" FOREIGN KEY ("persona_id") REFERENCES "public"."personas"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -451,6 +473,9 @@ ALTER TABLE "publicacion_medios" ADD CONSTRAINT "publicacion_medios_medio_id_med
 ALTER TABLE "publicaciones" ADD CONSTRAINT "publicaciones_animal_id_animales_id_fk" FOREIGN KEY ("animal_id") REFERENCES "public"."animales"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "publicaciones" ADD CONSTRAINT "publicaciones_campana_id_campanas_id_fk" FOREIGN KEY ("campana_id") REFERENCES "public"."campanas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "publicaciones" ADD CONSTRAINT "publicaciones_aprobada_por_usuarios_id_fk" FOREIGN KEY ("aprobada_por") REFERENCES "public"."usuarios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "reembolsos" ADD CONSTRAINT "reembolsos_persona_id_personas_id_fk" FOREIGN KEY ("persona_id") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "reembolsos" ADD CONSTRAINT "reembolsos_comprobante_medio_id_medios_id_fk" FOREIGN KEY ("comprobante_medio_id") REFERENCES "public"."medios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "reembolsos" ADD CONSTRAINT "reembolsos_registrado_por_usuarios_id_fk" FOREIGN KEY ("registrado_por") REFERENCES "public"."usuarios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "respuestas_pedido" ADD CONSTRAINT "respuestas_pedido_pedido_id_pedidos_hogar_id_fk" FOREIGN KEY ("pedido_id") REFERENCES "public"."pedidos_hogar"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "respuestas_pedido" ADD CONSTRAINT "respuestas_pedido_persona_id_personas_id_fk" FOREIGN KEY ("persona_id") REFERENCES "public"."personas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "rifas" ADD CONSTRAINT "rifas_campana_id_campanas_id_fk" FOREIGN KEY ("campana_id") REFERENCES "public"."campanas"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -475,6 +500,7 @@ CREATE UNIQUE INDEX "enlaces_codigo_uq" ON "enlaces" USING btree ("codigo");--> 
 CREATE INDEX "estancias_animal_idx" ON "estancias" USING btree ("animal_id","desde");--> statement-breakpoint
 CREATE INDEX "gastos_animal_idx" ON "gastos" USING btree ("animal_id");--> statement-breakpoint
 CREATE INDEX "gastos_campana_idx" ON "gastos" USING btree ("campana_id");--> statement-breakpoint
+CREATE INDEX "gastos_reembolso_idx" ON "gastos" USING btree ("pagado_por","estado_reembolso");--> statement-breakpoint
 CREATE INDEX "medios_animal_idx" ON "medios" USING btree ("animal_id","orden");--> statement-breakpoint
 CREATE UNIQUE INDEX "mensajes_wa_message_id_uq" ON "mensajes" USING btree ("wa_message_id");--> statement-breakpoint
 CREATE INDEX "mensajes_conversacion_idx" ON "mensajes" USING btree ("conversacion_id","created_at");--> statement-breakpoint
@@ -485,4 +511,5 @@ CREATE UNIQUE INDEX "personas_whatsapp_uq" ON "personas" USING btree ("whatsapp"
 CREATE INDEX "personas_email_idx" ON "personas" USING btree ("email");--> statement-breakpoint
 CREATE UNIQUE INDEX "plantillas_nombre_idioma_uq" ON "plantillas_whatsapp" USING btree ("nombre","idioma");--> statement-breakpoint
 CREATE INDEX "publicaciones_estado_idx" ON "publicaciones" USING btree ("estado","programada_para");--> statement-breakpoint
+CREATE INDEX "reembolsos_persona_idx" ON "reembolsos" USING btree ("persona_id","fecha");--> statement-breakpoint
 CREATE INDEX "suscripciones_proximo_cobro_idx" ON "suscripciones" USING btree ("estado","proximo_cobro");

@@ -1,0 +1,66 @@
+# Web pública (`apps/web`)
+
+Next.js 16 (App Router) + Tailwind 4. Funciona sin base de datos (datos de ejemplo) hasta que exista Supabase.
+
+```bash
+npm install
+cp .env.example apps/web/.env.local   # ajustar valores
+npm -w @fundacion/web run dev
+```
+
+## Páginas
+
+| Español | Inglés | Notas |
+| --- | --- | --- |
+| `/` | `/en` | Navbar ES: Inicio, Adopta, Dona, Preguntas frecuentes, Contacto |
+| `/adopta`, `/adopta/[slug]` | — | Ficha con solicitud de adopción y CTA de padrinazgo |
+| `/dona` | `/en/donate` | Única o mensual; `?frecuencia=mensual&animal=slug` para apadrinar a un animal |
+| `/preguntas-frecuentes` | — | FAQ con JSON-LD |
+| `/contacto` | — | WhatsApp, correo, redes |
+| `/hogar-temporal`, `/voluntariado` | — | Desde el footer y CTAs en Dona y Adopta |
+| `/nosotros`, `/privacidad`, `/terminos` | `/en/about`, `/en/privacy`, `/en/terms` | Footer |
+
+## Cambiar contenido y diseño
+
+- **Textos:** `src/content/es.ts` y `src/content/en.ts`. Todo es borrador; lo que está `[entre corchetes]` es un dato que falta.
+- **Datos de la fundación** (nombre, correo, WhatsApp, cuentas, montos sugeridos): `src/content/site.ts`.
+- **Colores, radios y ancho:** `src/styles/theme.css` (un solo archivo de variables).
+- **Fuentes:** `src/styles/fonts.ts`.
+- **Imágenes provisionales:** `public/placeholders/`, `public/og-default.png`, `public/logo.png`, `src/app/icon.svg`.
+
+## Interruptores (variables de entorno)
+
+| Variable | Efecto |
+| --- | --- |
+| `SITE_INDEXABLE` | `false` (por defecto): `noindex` en todo y `robots.txt` cerrado. Poner `true` al aprobar el contenido. |
+| `NEXT_PUBLIC_CONTENIDO_PROVISIONAL` | Franja amarilla de contenido provisional. |
+| `NEXT_PUBLIC_PAYPHONE_ENABLED` | `false`: el formulario guarda el compromiso (persona, pago y suscripción pendientes) y muestra los datos de transferencia. `true`: ofrece tarjeta con la Cajita de Payphone. |
+| `RECURRING_BILLING_ENABLED` | Interruptor del cron de cobro mensual (`/api/cron/cobros-recurrentes`, diario 08:00 Ecuador vía `vercel.json`). |
+| `NEXT_PUBLIC_GA_ID` | GA4 para medir conversiones (requisito de Ad Grants). Eventos: `donation_pledge`, `begin_checkout`, `purchase`, `generate_lead`. |
+
+## Donación recurrente con Payphone
+
+Mismo patrón que deley (ver su `BILLING.md` §2 y §15):
+
+1. `/api/donaciones/preparar` crea persona, pago `pendiente` con `client_transaction_id` y, si es mensual, suscripción `pendiente`. Devuelve la config de la Cajita v2.0.
+2. Payphone redirige a `/dona/confirmacion` (o `/en/donate/confirm`) con `id`, `clientTransactionId` y `ctoken`. La página llama a `/api/donaciones/confirmar` al instante (Payphone reversa si no se confirma en 5 minutos).
+3. Si aprueba y la tarjeta es Visa/Mastercard con token, se guarda cifrada (AES-256-GCM, `CARD_VAULT_KEY`) en `tarjetas` y la suscripción pasa a `activa` con `proximo_cobro`.
+4. El cron cobra con `POST /api/transaction/web`. Rechazo: reintento a los 3 y 5 días; al tercero, `fallida`. Cobro sin respuesta clara: se consulta `Sale/client` antes de volver a cobrar.
+
+**Antes de encender:** RUC, cuenta Payphone Business, permiso de tokenización (`webcardtoken`) en la app de producción, `PAYPHONE_AES_KEY` real (no ceros), dominio autorizado en el panel y una prueba de $1 en producción que se reversa el mismo día antes de las 20:00.
+
+## SEO y AEO incluidos
+
+- Metadatos por página, canonical, `hreflang` es-EC / en-US / x-default, Open Graph.
+- JSON-LD: `NGO` con `DonateAction`, `WebSite`, `BreadcrumbList`, `FAQPage`.
+- `sitemap.xml` con alternates de idioma y fichas de animales; `robots.txt` que permite rastreadores de IA cuando el sitio se abre; `/llms.txt`.
+- HTML semántico, respuestas directas al inicio de cada sección, fecha de actualización en FAQ, NAP idéntico en footer, contacto y JSON-LD.
+- Páginas estáticas o con ISR (5 min), imágenes con `next/image`, sin JS en navegación.
+- Inglés: sin afirmar deducibilidad en EE. UU.
+
+## Pendiente de contenido (para aprobar)
+
+- Nombre, logo, colores definitivos.
+- Textos de inicio, nosotros, FAQs, legales (revisar con abogado: LOPDP Ecuador).
+- Cifras reales, fotos reales, cuentas bancarias, WhatsApp, correo, redes, sector.
+- Montos sugeridos y su impacto ($5, $10, $25, $50).

@@ -1,0 +1,44 @@
+@import "tailwindcss";
+@import "../styles/theme.css";
+
+@theme inline {
+  --color-bg: var(--brand-bg);
+  --color-surface: var(--brand-surface);
+  --color-surface-alt: var(--brand-surface-alt);
+  --color-ink: var(--brand-ink);
+  --color-muted: var(--brand-muted);
+  --color-border: var(--brand-border);
+  --color-primary: var(--brand-primary);
+  --color-primary-hover: var(--brand-primary-hover);
+  --color-on-primary: var(--brand-on-primary);
+  --color-accent: var(--brand-accent);
+  --color-accent-soft: var(--brand-accent-soft);
+  --color-on-accent: var(--brand-on-accent);
+  --color-warning-soft: var(--brand-warning-soft);
+  --color-danger: var(--brand-danger);
+  --radius-brand: var(--brand-radius);
+  --radius-brand-sm: var(--brand-radius-sm);
+  --font-display: var(--font-display), Georgia, serif;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--brand-bg); color: var(--brand-ink); }
+
+h1, h2, h3 { font-family: var(--font-display), Georgia, serif; letter-spacing: -0.01em; text-wrap: balance; }
+p { text-wrap: pretty; }
+
+a { text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--brand-primary); outline-offset: 2px; }
+
+/* Texto largo (legales, nosotros). */
+.prose-brand h2 { font-size: 1.5rem; margin-top: 2rem; margin-bottom: .75rem; }
+.prose-brand h3 { font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: .5rem; }
+.prose-brand p, .prose-brand li { color: var(--brand-muted); line-height: 1.7; }
+.prose-brand p + p { margin-top: 1rem; }
+.prose-brand ul { list-style: disc; padding-left: 1.25rem; margin-top: .75rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}

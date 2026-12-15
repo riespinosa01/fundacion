@@ -1,0 +1,30 @@
+/*
+ * TEMA DEL SITIO — el único archivo que hay que tocar para cambiar la identidad visual.
+ *
+ * Paleta provisional: terracota (acción), verde bosque (confianza), crema (calidez).
+ * Todos los pares texto/fondo cumplen WCAG AA (≥ 4.5:1).
+ * Las fuentes se cambian en src/styles/fonts.ts.
+ */
+:root {
+  --brand-bg: #fbf7f2;          /* fondo general */
+  --brand-surface: #ffffff;     /* tarjetas y formularios */
+  --brand-surface-alt: #f3ece3; /* bandas de sección */
+  --brand-ink: #1f2a2e;         /* texto principal */
+  --brand-muted: #55626a;       /* texto secundario */
+  --brand-border: #e4d9cc;
+
+  --brand-primary: #b5482a;     /* botones de donar, enlaces */
+  --brand-primary-hover: #983a20;
+  --brand-on-primary: #ffffff;
+
+  --brand-accent: #2f6b57;      /* adopción, confirmaciones */
+  --brand-accent-soft: #e3efe9;
+  --brand-on-accent: #ffffff;
+
+  --brand-warning-soft: #fff4d6;
+  --brand-danger: #b42318;
+
+  --brand-radius: 14px;
+  --brand-radius-sm: 8px;
+  --brand-max-width: 72rem;
+}

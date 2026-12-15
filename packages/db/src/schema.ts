@@ -117,6 +117,7 @@ export const estadoPago = pgEnum("estado_pago", [
   "anulado",
 ]);
 export const estadoSuscripcion = pgEnum("estado_suscripcion", [
+  "pendiente", // compromiso recibido desde la web; falta el primer pago o la tarjeta
   "activa",
   "en_pausa",
   "fallida",
@@ -443,7 +444,10 @@ export const boletos = pgTable(
 export const tarjetas = pgTable("tarjetas", {
   id: id(),
   personaId: uuid("persona_id").notNull().references(() => personas.id),
+  /** cardToken de Payphone cifrado con AES-256-GCM (CARD_VAULT_KEY). */
   tokenCifrado: text("token_cifrado").notNull(),
+  /** Nombre del titular, cifrado igual: Payphone lo exige en cada cobro. */
+  titularCifrado: text("titular_cifrado"),
   marca: text("marca"),
   ultimos4: text("ultimos4"),
   vencimiento: text("vencimiento"), // MM/AA
@@ -460,6 +464,8 @@ export const suscripciones = pgTable(
     campanaId: uuid("campana_id").references(() => campanas.id),
     animalId: uuid("animal_id").references(() => animales.id),
     montoCentavos: integer("monto_centavos").notNull(),
+    /** Cómo paga: payphone_tarjeta (cobro automático) o transferencia (recordatorio mensual). */
+    metodo: metodoPago("metodo").notNull().default("transferencia"),
     diaCobro: integer("dia_cobro").notNull(), // 1–28
     tarjetaId: uuid("tarjeta_id").references(() => tarjetas.id),
     estado: estadoSuscripcion("estado").notNull().default("activa"),
@@ -487,6 +493,12 @@ export const pagos = pgTable(
     /** Idempotencia con Payphone. */
     clientTransactionId: text("client_transaction_id"),
     payphoneTransactionId: text("payphone_transaction_id"),
+    /** true si lo creó el cron de cobros recurrentes. */
+    esRecurrente: boolean("es_recurrente").notNull().default(false),
+    /** 1, 2 o 3: reintentos del cobro recurrente. */
+    intento: integer("intento").notNull().default(1),
+    /** Respuesta de la pasarela, sin el token de la tarjeta. */
+    respuestaPasarela: jsonb("respuesta_pasarela"),
     comprobanteMedioId: uuid("comprobante_medio_id").references(() => medios.id),
     // Atribución
     publicacionId: uuid("publicacion_id").references(() => publicaciones.id),

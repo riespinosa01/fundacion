@@ -7,7 +7,7 @@ El nombre de la fundación aún no está decidido; este repositorio se renombrar
 
 | Carpeta | Contenido |
 | --- | --- |
-| `apps/web` | Next.js: sitio público (animales, campañas, rifas, donar, hogar temporal, transparencia) y panel interno en `/panel`. Por crear. |
+| `apps/web` | Next.js: sitio público (inicio, adopta, dona en ES/EN, FAQs, contacto, formularios). Panel interno en `/panel`, por crear. Ver `docs/web.md`. |
 | `packages/db` | Esquema de datos en Drizzle (`src/schema.ts`). |
 | `supabase/migrations` | SQL generado desde el esquema (`0000_init.sql`, 28 tablas). |
 | `docs` | Plan, modelo de datos y decisiones. |

@@ -1,5 +1,5 @@
 {
-  "id": "e6a1fbe5-8b90-4c85-bf65-85b6a2f9cf59",
+  "id": "92f7db30-79e1-484f-b8f5-41277c18b79e",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2098,6 +2098,26 @@
           "primaryKey": false,
           "notNull": false
         },
+        "es_recurrente": {
+          "name": "es_recurrente",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "intento": {
+          "name": "intento",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "respuesta_pasarela": {
+          "name": "respuesta_pasarela",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "comprobante_medio_id": {
           "name": "comprobante_medio_id",
           "type": "uuid",
@@ -3779,6 +3799,14 @@
           "primaryKey": false,
           "notNull": true
         },
+        "metodo": {
+          "name": "metodo",
+          "type": "metodo_pago",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'transferencia'"
+        },
         "dia_cobro": {
           "name": "dia_cobro",
           "type": "integer",
@@ -3938,6 +3966,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "titular_cifrado": {
+          "name": "titular_cifrado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "marca": {
           "name": "marca",
@@ -4341,6 +4375,7 @@
       "name": "estado_suscripcion",
       "schema": "public",
       "values": [
+        "pendiente",
         "activa",
         "en_pausa",
         "fallida",

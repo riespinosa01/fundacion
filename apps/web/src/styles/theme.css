@@ -1,0 +1,64 @@
+/*
+ * TEMA DEL SITIO — el único archivo que hay que tocar para cambiar la identidad visual.
+ *
+ * Hay tres paletas. La activa se elige en src/styles/paleta.ts (o con NEXT_PUBLIC_PALETA).
+ * Para crear otra, copia un bloque, cámbiale el nombre y los colores.
+ * Todos los pares texto/fondo cumplen WCAG AA (≥ 4.5:1).
+ * Las fuentes se cambian en src/styles/fonts.ts.
+ */
+:root {
+  --brand-radius: 14px;
+  --brand-radius-sm: 8px;
+  --brand-max-width: 72rem;
+  --brand-warning-soft: #fff4d6;
+  --brand-danger: #b42318;
+}
+
+/* Océano: azul profundo (confianza) + naranja (calidez y acción secundaria). */
+:root,
+[data-paleta="oceano"] {
+  --brand-bg: #f6f8fa;          /* fondo general */
+  --brand-surface: #ffffff;     /* tarjetas y formularios */
+  --brand-surface-alt: #e9eff4; /* bandas de sección */
+  --brand-ink: #0f1e2b;         /* texto principal */
+  --brand-muted: #4a5866;       /* texto secundario */
+  --brand-border: #d8e1e9;
+  --brand-primary: #0b5c8e;     /* botones de donar, enlaces */
+  --brand-primary-hover: #084770;
+  --brand-on-primary: #ffffff;
+  --brand-accent: #b23b0a;      /* etiquetas de estado, apadrinar */
+  --brand-accent-soft: #fdebdf;
+  --brand-on-accent: #ffffff;
+}
+
+/* Ciruela: morado ciruela + verde azulado. */
+[data-paleta="ciruela"] {
+  --brand-bg: #fbf8fa;
+  --brand-surface: #ffffff;
+  --brand-surface-alt: #f3ecf1;
+  --brand-ink: #22161f;
+  --brand-muted: #5c4e58;
+  --brand-border: #e6dae2;
+  --brand-primary: #7a2e6e;
+  --brand-primary-hover: #5f2256;
+  --brand-on-primary: #ffffff;
+  --brand-accent: #0f766e;
+  --brand-accent-soft: #ddf3f0;
+  --brand-on-accent: #ffffff;
+}
+
+/* Mostaza: carbón + ámbar sobre marfil. */
+[data-paleta="mostaza"] {
+  --brand-bg: #fffdf6;
+  --brand-surface: #ffffff;
+  --brand-surface-alt: #f7f0da;
+  --brand-ink: #1c1c1c;
+  --brand-muted: #55524a;
+  --brand-border: #e9e1c8;
+  --brand-primary: #1c1c1c;
+  --brand-primary-hover: #3a3a3a;
+  --brand-on-primary: #ffffff;
+  --brand-accent: #a14a07;
+  --brand-accent-soft: #fdf0d5;
+  --brand-on-accent: #ffffff;
+}

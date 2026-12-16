@@ -13,7 +13,7 @@ CREATE TYPE "public"."estado_pedido_hogar" AS ENUM('abierto', 'asignado', 'cance
 CREATE TYPE "public"."estado_publicacion" AS ENUM('borrador', 'aprobada', 'programada', 'publicada', 'fallida');--> statement-breakpoint
 CREATE TYPE "public"."estado_reembolso" AS ENUM('no_aplica', 'pendiente', 'aprobado', 'reembolsado', 'rechazado');--> statement-breakpoint
 CREATE TYPE "public"."estado_rol" AS ENUM('activo', 'en_pausa', 'baja');--> statement-breakpoint
-CREATE TYPE "public"."estado_suscripcion" AS ENUM('activa', 'en_pausa', 'fallida', 'cancelada');--> statement-breakpoint
+CREATE TYPE "public"."estado_suscripcion" AS ENUM('pendiente', 'activa', 'en_pausa', 'fallida', 'cancelada');--> statement-breakpoint
 CREATE TYPE "public"."estado_traslado" AS ENUM('pendiente', 'confirmado', 'realizado', 'cancelado');--> statement-breakpoint
 CREATE TYPE "public"."formato_publicacion" AS ENUM('imagen', 'carrusel', 'reel', 'historia');--> statement-breakpoint
 CREATE TYPE "public"."metodo_pago" AS ENUM('payphone_tarjeta', 'payphone_saldo', 'transferencia', 'efectivo', 'intermediario_eeuu', 'otro');--> statement-breakpoint
@@ -255,6 +255,9 @@ CREATE TABLE "pagos" (
 	"estado" "estado_pago" DEFAULT 'pendiente' NOT NULL,
 	"client_transaction_id" text,
 	"payphone_transaction_id" text,
+	"es_recurrente" boolean DEFAULT false NOT NULL,
+	"intento" integer DEFAULT 1 NOT NULL,
+	"respuesta_pasarela" jsonb,
 	"comprobante_medio_id" uuid,
 	"publicacion_id" uuid,
 	"enlace_id" uuid,
@@ -432,6 +435,7 @@ CREATE TABLE "suscripciones" (
 	"campana_id" uuid,
 	"animal_id" uuid,
 	"monto_centavos" integer NOT NULL,
+	"metodo" "metodo_pago" DEFAULT 'transferencia' NOT NULL,
 	"dia_cobro" integer NOT NULL,
 	"tarjeta_id" uuid,
 	"estado" "estado_suscripcion" DEFAULT 'activa' NOT NULL,
@@ -446,6 +450,7 @@ CREATE TABLE "tarjetas" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"persona_id" uuid NOT NULL,
 	"token_cifrado" text NOT NULL,
+	"titular_cifrado" text,
 	"marca" text,
 	"ultimos4" text,
 	"vencimiento" text,

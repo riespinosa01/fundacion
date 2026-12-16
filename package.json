@@ -1,8 +1,13 @@
 {
   "name": "fundacion",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "typecheck": "tsc -p packages/db --noEmit"
+    "dev": "npm -w @fundacion/web run dev",
+    "build": "npm -w @fundacion/web run build",
+    "typecheck": "tsc -p packages/db --noEmit && npm -w @fundacion/web run typecheck"
   }
 }

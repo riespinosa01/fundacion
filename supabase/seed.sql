@@ -1,0 +1,86 @@
+-- Datos de prueba para desarrollo local. NO cargar en producción.
+-- Uso: psql "$DATABASE_URL" -f supabase/seed.sql   (o `supabase db reset`, que lo carga solo)
+-- Todo es ficticio; los correos son @ejemplo.org.
+
+begin;
+
+-- Usuarios del panel (uno por rol, para probar permisos)
+insert into usuarios (id, email, nombre, roles) values
+  ('00000000-0000-4000-8000-000000000001', 'admin@ejemplo.org', 'Andrea Admin', '{admin}'),
+  ('00000000-0000-4000-8000-000000000002', 'coordinacion@ejemplo.org', 'Carla Coordinación', '{coordinacion}'),
+  ('00000000-0000-4000-8000-000000000003', 'finanzas@ejemplo.org', 'Fernando Finanzas', '{finanzas}'),
+  ('00000000-0000-4000-8000-000000000004', 'voluntariado@ejemplo.org', 'Valeria Voluntaria', '{voluntariado}')
+on conflict (email) do nothing;
+
+-- Personas
+insert into personas (id, nombre, whatsapp, email, sector, consentimiento_whatsapp, consentimiento_at, origen) values
+  ('10000000-0000-4000-8000-000000000001', 'María Hogar', '+593991110001', 'maria@ejemplo.org', 'Cumbayá', true, now(), 'instagram'),
+  ('10000000-0000-4000-8000-000000000002', 'Jorge Hogar', '+593991110002', null, 'La Carolina', true, now(), 'referido'),
+  ('10000000-0000-4000-8000-000000000003', 'Lucía Donante', '+593991110003', 'lucia@ejemplo.org', 'Tumbaco', true, now(), 'web'),
+  ('10000000-0000-4000-8000-000000000004', 'Pedro Adoptante', '+593991110004', 'pedro@ejemplo.org', 'El Batán', true, now(), 'web'),
+  ('10000000-0000-4000-8000-000000000005', 'Clínica Veterinaria Norte', '+593991110005', null, 'Quito Norte', false, null, 'proveedor')
+on conflict do nothing;
+
+update personas set tipo = 'organizacion' where id = '10000000-0000-4000-8000-000000000005';
+
+insert into persona_roles (persona_id, rol) values
+  ('10000000-0000-4000-8000-000000000001', 'hogar_temporal'),
+  ('10000000-0000-4000-8000-000000000001', 'donante'),
+  ('10000000-0000-4000-8000-000000000002', 'hogar_temporal'),
+  ('10000000-0000-4000-8000-000000000002', 'transportista'),
+  ('10000000-0000-4000-8000-000000000003', 'donante'),
+  ('10000000-0000-4000-8000-000000000004', 'adoptante'),
+  ('10000000-0000-4000-8000-000000000005', 'veterinario')
+on conflict do nothing;
+
+insert into hogares_temporales (persona_id, acepta_especies, acepta_tamanos, capacidad, puede_transportar, tipo_vivienda) values
+  ('10000000-0000-4000-8000-000000000001', '{perro,gato}', '{pequeno,mediano}', 2, false, 'Casa con patio'),
+  ('10000000-0000-4000-8000-000000000002', '{perro}', '{pequeno,mediano,grande}', 1, true, 'Departamento')
+on conflict do nothing;
+
+-- Animales
+insert into animales (id, slug, nombre, especie, sexo, tamano, fecha_nacimiento_estimada, estado, fecha_rescate, sector_rescate, esterilizado, historia, personalidad, hogar_actual_id, publicado) values
+  ('20000000-0000-4000-8000-000000000001', 'luna', 'Luna', 'perro', 'hembra', 'mediano', '2024-03-01', 'en_adopcion', '2026-09-10', 'Conocoto', true,
+   'La encontraron en una quebrada con una pata lastimada. Se recuperó en hogar temporal.', 'Tranquila y cariñosa; se lleva bien con otros perros.', '10000000-0000-4000-8000-000000000001', true),
+  ('20000000-0000-4000-8000-000000000002', 'mishi', 'Mishi', 'gato', 'macho', 'pequeno', '2025-06-01', 'en_hogar_temporal', '2026-11-02', 'La Mariscal', false,
+   'Rescatado de un techo durante una lluvia.', 'Juguetón y curioso.', '10000000-0000-4000-8000-000000000001', false),
+  ('20000000-0000-4000-8000-000000000003', 'rocky', 'Rocky', 'perro', 'macho', 'grande', '2022-01-01', 'en_tratamiento', '2026-12-05', 'Calderón', false,
+   'Atropellado; en recuperación de una fractura.', null, null, false)
+on conflict do nothing;
+
+insert into estancias (animal_id, hogar_id, lugar, desde, hasta) values
+  ('20000000-0000-4000-8000-000000000001', null, 'Clínica Veterinaria Norte', '2026-09-10', '2026-09-20'),
+  ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', null, '2026-09-20', null),
+  ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', null, '2026-11-02', null),
+  ('20000000-0000-4000-8000-000000000003', null, 'Clínica Veterinaria Norte', '2026-12-05', null);
+
+insert into animal_eventos (animal_id, tipo, fecha, descripcion, publico, registrado_por) values
+  ('20000000-0000-4000-8000-000000000001', 'rescate', '2026-09-10 12:00-05', 'Rescatada en Conocoto', true, '00000000-0000-4000-8000-000000000002'),
+  ('20000000-0000-4000-8000-000000000001', 'esterilizacion', '2026-10-01 12:00-05', 'Esterilización sin complicaciones', true, '00000000-0000-4000-8000-000000000002'),
+  ('20000000-0000-4000-8000-000000000001', 'cambio_estado', '2026-10-15 12:00-05', 'Lista para adopción', true, '00000000-0000-4000-8000-000000000002'),
+  ('20000000-0000-4000-8000-000000000002', 'rescate', '2026-11-02 12:00-05', 'Rescatado en La Mariscal', true, '00000000-0000-4000-8000-000000000002'),
+  ('20000000-0000-4000-8000-000000000003', 'rescate', '2026-12-05 12:00-05', 'Rescatado en Calderón', true, '00000000-0000-4000-8000-000000000002'),
+  ('20000000-0000-4000-8000-000000000003', 'atencion_veterinaria', '2026-12-06 12:00-05', 'Radiografía: fractura de fémur. Cirugía programada.', false, '00000000-0000-4000-8000-000000000002');
+
+insert into solicitudes_adopcion (animal_id, persona_id, estado) values
+  ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000004', 'recibida');
+
+insert into traslados (animal_id, origen, destino, fecha_hora, conductor_id, estado) values
+  ('20000000-0000-4000-8000-000000000003', 'Clínica Veterinaria Norte', 'Hogar de Jorge', now() + interval '3 days', '10000000-0000-4000-8000-000000000002', 'pendiente');
+
+insert into pedidos_hogar (animal_id, desde, requisitos) values
+  ('20000000-0000-4000-8000-000000000003', current_date + 3, 'Perro grande en recuperación: planta baja, sin escaleras.');
+
+-- Dinero
+insert into pagos (persona_id, animal_id, monto_centavos, metodo, estado, aprobado_at) values
+  ('10000000-0000-4000-8000-000000000003', null, 2500, 'transferencia', 'aprobado', now() - interval '10 days'),
+  ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000003', 5000, 'transferencia', 'pendiente', null);
+
+insert into suscripciones (persona_id, animal_id, monto_centavos, metodo, dia_cobro, estado, proximo_cobro) values
+  ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 1000, 'transferencia', 5, 'activa', '2027-01-05');
+
+insert into gastos (categoria, descripcion, monto_centavos, fecha, animal_id, proveedor_id, pagado_por, estado_reembolso, registrado_por) values
+  ('veterinaria', 'Radiografía Rocky', 4500, '2026-12-06', '20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000005', null, 'no_aplica', '00000000-0000-4000-8000-000000000003'),
+  ('alimento', 'Saco de croquetas', 3200, '2026-12-08', '20000000-0000-4000-8000-000000000001', null, '10000000-0000-4000-8000-000000000001', 'pendiente', '00000000-0000-4000-8000-000000000003');
+
+commit;

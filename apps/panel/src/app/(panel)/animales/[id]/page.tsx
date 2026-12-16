@@ -1,0 +1,291 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { and, asc, desc, eq, sum } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { requerirPermiso } from "@/lib/sesion";
+import {
+  ESPECIE,
+  ESTADO_ADOPCION,
+  ESTADO_ANIMAL,
+  EVENTOS_MANUALES,
+  SEXO,
+  TAMANO,
+  TIPO_EVENTO,
+  TONO_ESTADO,
+  dinero,
+  edad,
+  esUuid,
+  fecha,
+  hoyISO,
+} from "@/lib/formato";
+import { BotonEnviar, Formulario } from "@/components/formulario";
+import { Badge, BotonLink, Campo, CampoSelect, CampoTexto, Casilla, Dato, Datos, PageHeader, Tarjeta } from "@/components/ui";
+import { cambiarEstado, cambiarPublicado, moverAnimal, registrarEvento } from "../acciones";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ id: string }> };
+
+async function cargar(id: string) {
+  if (!esUuid(id)) return null;
+  const [animal] = await db().select().from(schema.animales).where(eq(schema.animales.id, id));
+  return animal ?? null;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const animal = await cargar((await params).id);
+  return { title: animal?.nombre ?? "Animal" };
+}
+
+export default async function FichaAnimal({ params }: Props) {
+  const usuario = await requerirPermiso("animales:ver");
+  const { id } = await params;
+  const animal = await cargar(id);
+  if (!animal) notFound();
+
+  const p = usuario.permisos;
+  const editar = p.has("animales:editar");
+  const publicar = editar || p.has("contenido:editar");
+
+  const [eventos, estancias, hogares, solicitudes, gastado] = await Promise.all([
+    db()
+      .select({
+        id: schema.animalEventos.id,
+        tipo: schema.animalEventos.tipo,
+        fecha: schema.animalEventos.fecha,
+        descripcion: schema.animalEventos.descripcion,
+        publico: schema.animalEventos.publico,
+        quien: schema.usuarios.nombre,
+      })
+      .from(schema.animalEventos)
+      .leftJoin(schema.usuarios, eq(schema.animalEventos.registradoPor, schema.usuarios.id))
+      .where(eq(schema.animalEventos.animalId, id))
+      .orderBy(desc(schema.animalEventos.fecha), desc(schema.animalEventos.createdAt)),
+    db()
+      .select({
+        id: schema.estancias.id,
+        desde: schema.estancias.desde,
+        hasta: schema.estancias.hasta,
+        lugar: schema.estancias.lugar,
+        hogarId: schema.estancias.hogarId,
+        hogar: schema.personas.nombre,
+      })
+      .from(schema.estancias)
+      .leftJoin(schema.personas, eq(schema.estancias.hogarId, schema.personas.id))
+      .where(eq(schema.estancias.animalId, id))
+      .orderBy(desc(schema.estancias.desde)),
+    editar
+      ? db()
+          .select({ id: schema.personas.id, nombre: schema.personas.nombre, sector: schema.personas.sector })
+          .from(schema.personas)
+          .innerJoin(schema.personaRoles, eq(schema.personaRoles.personaId, schema.personas.id))
+          .where(and(eq(schema.personaRoles.rol, "hogar_temporal"), eq(schema.personaRoles.estado, "activo")))
+          .orderBy(asc(schema.personas.nombre))
+      : Promise.resolve([]),
+    p.has("adopciones:ver")
+      ? db()
+          .select({
+            id: schema.solicitudesAdopcion.id,
+            estado: schema.solicitudesAdopcion.estado,
+            creada: schema.solicitudesAdopcion.createdAt,
+            personaId: schema.personas.id,
+            persona: schema.personas.nombre,
+          })
+          .from(schema.solicitudesAdopcion)
+          .innerJoin(schema.personas, eq(schema.solicitudesAdopcion.personaId, schema.personas.id))
+          .where(eq(schema.solicitudesAdopcion.animalId, id))
+          .orderBy(desc(schema.solicitudesAdopcion.createdAt))
+      : Promise.resolve(null),
+    p.has("dinero:ver")
+      ? db()
+          .select({ total: sum(schema.gastos.montoCentavos) })
+          .from(schema.gastos)
+          .where(eq(schema.gastos.animalId, id))
+          .then(([f]) => Number(f?.total ?? 0))
+      : Promise.resolve(null),
+  ]);
+
+  const actual = estancias.find((e) => !e.hasta);
+
+  return (
+    <>
+      <PageHeader
+        volver={{ href: "/animales", texto: "Animales" }}
+        titulo={
+          <span className="flex flex-wrap items-center gap-3">
+            {animal.nombre}
+            <Badge tono={TONO_ESTADO[animal.estado]}>{ESTADO_ANIMAL[animal.estado]}</Badge>
+          </span>
+        }
+        descripcion={`${ESPECIE[animal.especie]} · ${SEXO[animal.sexo].toLowerCase()} · ${edad(animal.fechaNacimientoEstimada)}`}
+        acciones={editar && <BotonLink href={`/animales/${id}/editar`} variante="secundario">Editar ficha</BotonLink>}
+      />
+
+      <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <div className="space-y-5">
+          <Tarjeta titulo="Datos">
+            <Datos>
+              <Dato etiqueta="Tamaño">{animal.tamano ? TAMANO[animal.tamano] : "Sin dato"}</Dato>
+              <Dato etiqueta="Color">{animal.color}</Dato>
+              <Dato etiqueta="Esterilizado">{animal.esterilizado ? "Sí" : "No"}</Dato>
+              <Dato etiqueta="Microchip">{animal.microchip}</Dato>
+              <Dato etiqueta="Rescate">
+                {animal.fechaRescate ? `${fecha(animal.fechaRescate)}${animal.sectorRescate ? `, ${animal.sectorRescate}` : ""}` : null}
+              </Dato>
+              {gastado !== null && <Dato etiqueta="Gastado en este animal">{dinero(gastado)}</Dato>}
+              {animal.necesidadesEspeciales && (
+                <div className="sm:col-span-2">
+                  <Dato etiqueta="Necesidades especiales">{animal.necesidadesEspeciales}</Dato>
+                </div>
+              )}
+            </Datos>
+          </Tarjeta>
+
+          {(animal.historia || animal.personalidad) && (
+            <Tarjeta titulo="Historia y personalidad">
+              <div className="space-y-3 whitespace-pre-line text-[15px] leading-relaxed">
+                {animal.historia && <p>{animal.historia}</p>}
+                {animal.personalidad && <p className="text-muted">{animal.personalidad}</p>}
+              </div>
+            </Tarjeta>
+          )}
+
+          <Tarjeta titulo="Historial">
+            {eventos.length === 0 ? (
+              <p className="text-sm text-muted">Sin eventos todavía.</p>
+            ) : (
+              <ol className="relative space-y-4 border-l border-border pl-5">
+                {eventos.map((e) => (
+                  <li key={e.id}>
+                    <span className="absolute -left-[5px] mt-1.5 size-2.5 rounded-full bg-primary" aria-hidden />
+                    <p className="text-sm">
+                      <span className="font-semibold">{TIPO_EVENTO[e.tipo]}</span>
+                      <span className="text-muted"> · {fecha(e.fecha)}</span>
+                      {!e.publico && <span className="ml-2"><Badge tono="apagado">Interno</Badge></span>}
+                    </p>
+                    {e.descripcion && <p className="mt-0.5 whitespace-pre-line text-sm">{e.descripcion}</p>}
+                    {e.quien && <p className="mt-0.5 text-xs text-muted">Registró: {e.quien}</p>}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Tarjeta>
+        </div>
+
+        <div className="space-y-5">
+          <Tarjeta titulo="Dónde está">
+            {actual ? (
+              <p>
+                {actual.hogarId ? (
+                  <>
+                    Hogar temporal de{" "}
+                    {p.has("personas:ver") ? (
+                      <Link href={`/personas/${actual.hogarId}`} className="font-medium text-primary hover:underline">{actual.hogar}</Link>
+                    ) : (
+                      <span className="font-medium">{actual.hogar}</span>
+                    )}
+                  </>
+                ) : (
+                  <span className="font-medium">{actual.lugar}</span>
+                )}
+                <span className="block text-sm text-muted">desde el {fecha(actual.desde)}</span>
+              </p>
+            ) : (
+              <p className="text-sm text-muted">Sin ubicación registrada.</p>
+            )}
+            {editar && (
+              <details className="mt-4 group">
+                <summary className="cursor-pointer text-sm font-medium text-primary">Cambiar de lugar</summary>
+                <Formulario accion={moverAnimal} boton="Mover" className="mt-3 space-y-3">
+                  <input type="hidden" name="animalId" value={id} />
+                  <CampoSelect
+                    label="Hogar temporal"
+                    name="hogarId"
+                    vacio="Otro lugar (escríbelo abajo)"
+                    opciones={hogares.map((h): [string, string] => [h.id, h.sector ? `${h.nombre} (${h.sector})` : h.nombre])}
+                  />
+                  <Campo label="Otro lugar" name="lugar" placeholder="Clínica, refugio…" />
+                  <Campo label="Desde" name="desde" type="date" defaultValue={hoyISO()} max={hoyISO()} required />
+                </Formulario>
+              </details>
+            )}
+            {estancias.length > 1 && (
+              <details className="mt-3">
+                <summary className="cursor-pointer text-sm text-muted">Lugares anteriores ({estancias.length - 1})</summary>
+                <ul className="mt-2 space-y-1 text-sm">
+                  {estancias.filter((e) => e.hasta).map((e) => (
+                    <li key={e.id}>
+                      {e.hogar ?? e.lugar} <span className="text-muted">· {fecha(e.desde)} – {fecha(e.hasta)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </Tarjeta>
+
+          {editar && (
+            <Tarjeta titulo="Cambiar estado">
+              {/* key: al cambiar el estado, el formulario se regenera con el nuevo valor por defecto. */}
+              <Formulario key={animal.estado} accion={cambiarEstado} boton="Cambiar estado" className="space-y-3">
+                <input type="hidden" name="animalId" value={id} />
+                <CampoSelect label="Nuevo estado" name="estado" opciones={ESTADO_ANIMAL} defaultValue={animal.estado} />
+                <CampoTexto label="Nota (opcional)" name="nota" rows={2} />
+              </Formulario>
+            </Tarjeta>
+          )}
+
+          {editar && (
+            <Tarjeta titulo="Registrar evento">
+              <Formulario accion={registrarEvento} boton="Registrar" className="space-y-3">
+                <input type="hidden" name="animalId" value={id} />
+                <CampoSelect
+                  label="Tipo"
+                  name="tipo"
+                  opciones={EVENTOS_MANUALES.map((t): [string, string] => [t, TIPO_EVENTO[t]])}
+                  defaultValue="atencion_veterinaria"
+                />
+                <Campo label="Fecha" name="fecha" type="date" defaultValue={hoyISO()} max={hoyISO()} required />
+                <CampoTexto label="Qué pasó" name="descripcion" rows={3} required />
+                <Casilla label="Mostrar en la web" name="publico" defaultChecked ayuda="Desmarca si es solo para el equipo." />
+              </Formulario>
+            </Tarjeta>
+          )}
+
+          <Tarjeta titulo="Web pública">
+            <p className="text-sm">
+              {animal.publicado ? "Se muestra en la web." : "No se muestra en la web."}
+              <span className="block text-xs text-muted">Dirección: /adopta/{animal.slug}</span>
+            </p>
+            {publicar && (
+              <form action={cambiarPublicado} className="mt-3">
+                <input type="hidden" name="animalId" value={id} />
+                <input type="hidden" name="publicado" value={animal.publicado ? "false" : "true"} />
+                <BotonEnviar variante={animal.publicado ? "secundario" : "primario"}>
+                  {animal.publicado ? "Ocultar de la web" : "Publicar en la web"}
+                </BotonEnviar>
+              </form>
+            )}
+          </Tarjeta>
+
+          {solicitudes && (
+            <Tarjeta titulo="Solicitudes de adopción">
+              {solicitudes.length === 0 ? (
+                <p className="text-sm text-muted">Ninguna.</p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {solicitudes.map((s) => (
+                    <li key={s.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                      <Link href={`/personas/${s.personaId}`} className="truncate hover:underline">{s.persona}</Link>
+                      <Badge tono={s.estado === "recibida" ? "alerta" : "neutro"}>{ESTADO_ADOPCION[s.estado]}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Tarjeta>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

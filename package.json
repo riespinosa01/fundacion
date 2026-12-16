@@ -7,7 +7,9 @@
   ],
   "scripts": {
     "dev": "npm -w @fundacion/web run dev",
+    "dev:panel": "npm -w @fundacion/panel run dev",
     "build": "npm -w @fundacion/web run build",
-    "typecheck": "tsc -p packages/db --noEmit && npm -w @fundacion/web run typecheck"
+    "build:panel": "npm -w @fundacion/panel run build",
+    "typecheck": "tsc -p packages/db --noEmit && npm -w @fundacion/web run typecheck && npm -w @fundacion/panel run typecheck"
   }
 }

@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/*
+ * Tema del panel. Mismos colores de marca que la web (paleta océano) sobre una
+ * base neutra pensada para trabajar muchas horas: poco contraste de fondo,
+ * texto oscuro, un solo color de acción.
+ */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-alt: #eef2f5;
+  --ink: #111c26;
+  --muted: #55636f;
+  --border: #dbe2e8;
+  --primary: #0b5c8e;
+  --primary-hover: #084770;
+  --primary-soft: #e3eff7;
+  --on-primary: #ffffff;
+  --accent: #b23b0a;
+  --danger: #b42318;
+  --danger-soft: #fde8e6;
+  --ok: #1a7f4b;
+  --ok-soft: #e2f4ea;
+  --warn: #8a5300;
+  --warn-soft: #fdf1d8;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-alt);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --font-display: var(--font-display), Georgia, serif;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+a {
+  text-underline-offset: 3px;
+}
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

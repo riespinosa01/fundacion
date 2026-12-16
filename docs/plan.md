@@ -9,8 +9,13 @@ Documento vivo (fuente de verdad): https://claude.ai/artifact/GZ8sMxYg2XqkEkTeZv
 - No hay cuentas de Instagram, Facebook ni número de WhatsApp: se crean nuevas, directamente para la API.
 - Base de datos desde el día uno.
 - Payphone se activa después de sacar el RUC. Antes, las donaciones por transferencia o efectivo se registran en `pagos`.
-- Solo una persona usa el panel al inicio.
 - Stack: Next.js, Supabase (PostgreSQL) con Drizzle, Payphone. Mismo patrón de cobro recurrente que deley (tokenización + cron mensual).
+
+## Decisiones (2026-12-16)
+
+- Intranet en un subdominio propio (`apps/panel`), separada de la web pública. Varias personas con roles y permisos; login sin contraseña con Supabase Auth. Ver `docs/intranet.md`.
+- De Varys (reemplazo de respond.io hecho para Lannis) se toman patrones y modelo de datos para WhatsApp, no el código. Ver `docs/evaluacion-varys.md`.
+- RLS activado en todas las tablas: la clave pública de Supabase no da acceso a datos.
 
 ## Requisitos externos verificados
 

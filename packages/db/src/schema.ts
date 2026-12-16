@@ -178,6 +178,14 @@ export const estadoPublicacion = pgEnum("estado_publicacion", [
 ]);
 export const direccionMensaje = pgEnum("direccion_mensaje", ["entrante", "saliente"]);
 export const estadoConversacion = pgEnum("estado_conversacion", ["abierta", "pendiente", "cerrada"]);
+/** Roles del panel interno. Un usuario puede tener varios. */
+export const rolUsuario = pgEnum("rol_usuario", [
+  "admin", // todo, incluidos usuarios y auditoría
+  "coordinacion", // animales, personas, hogares, adopciones
+  "finanzas", // pagos, gastos, reembolsos, campañas
+  "contenido", // publicaciones y fichas públicas
+  "voluntariado", // solo lectura de animales
+]);
 
 // ─── Sistema ────────────────────────────────────────────────────────────────
 
@@ -195,16 +203,27 @@ export const fundacion = pgTable("fundacion", {
     { banco: string; tipo: string; numero: string; titular: string }[]
   >().default([]),
   ...timestamps,
-});
+}).enableRLS();
 
-/** Personas con acceso al panel (Supabase Auth). */
+/**
+ * Personas con acceso al panel. Un administrador las da de alta por correo; el
+ * primer ingreso con Supabase Auth liga `auth_user_id`. Los permisos salen de
+ * `roles` (ver apps/panel/src/lib/permisos.ts).
+ */
 export const usuarios = pgTable("usuarios", {
-  id: uuid("id").primaryKey(), // = auth.users.id
+  id: id(),
+  /** auth.users.id; null hasta el primer ingreso. */
+  authUserId: uuid("auth_user_id").unique(),
   personaId: uuid("persona_id").references(() => personas.id),
+  /** Siempre en minúsculas. */
   email: text("email").notNull().unique(),
   nombre: text("nombre").notNull(),
+  roles: rolUsuario("roles").array().notNull().default([]),
+  /** false = sin acceso, sin borrar su historial en auditoría. */
+  activo: boolean("activo").notNull().default(true),
+  ultimoAccesoAt: timestamp("ultimo_acceso_at", { withTimezone: true }),
   ...timestamps,
-});
+}).enableRLS();
 
 export const auditoria = pgTable("auditoria", {
   id: id(),
@@ -215,7 +234,7 @@ export const auditoria = pgTable("auditoria", {
   antes: jsonb("antes"),
   despues: jsonb("despues"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();
 
 // ─── Personas ───────────────────────────────────────────────────────────────
 
@@ -244,7 +263,7 @@ export const personas = pgTable(
     uniqueIndex("personas_whatsapp_uq").on(t.whatsapp),
     index("personas_email_idx").on(t.email),
   ],
-);
+).enableRLS();
 
 /** Cuentas en redes de una persona u organización (para aliados y donantes). */
 export const redesPersona = pgTable(
@@ -259,7 +278,7 @@ export const redesPersona = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("redes_persona_red_usuario_uq").on(t.red, t.usuario)],
-);
+).enableRLS();
 
 /** Perfil de aliado de difusión (1:1 con persona u organización). */
 export const aliados = pgTable("aliados", {
@@ -271,7 +290,7 @@ export const aliados = pgTable("aliados", {
   canalPreferido: text("canal_preferido").default("whatsapp"), // whatsapp | instagram_dm | email
   notas: text("notas"),
   ...timestamps,
-});
+}).enableRLS();
 
 export const personaRoles = pgTable(
   "persona_roles",
@@ -283,7 +302,7 @@ export const personaRoles = pgTable(
     ...timestamps,
   },
   (t) => [primaryKey({ columns: [t.personaId, t.rol] })],
-);
+).enableRLS();
 
 /** Perfil de hogar temporal (1:1 con persona). */
 export const hogaresTemporales = pgTable("hogares_temporales", {
@@ -304,7 +323,7 @@ export const hogaresTemporales = pgTable("hogares_temporales", {
   pautasEnviadasAt: timestamp("pautas_enviadas_at", { withTimezone: true }),
   notasInternas: text("notas_internas"),
   ...timestamps,
-});
+}).enableRLS();
 
 export const disponibilidades = pgTable(
   "disponibilidades",
@@ -318,7 +337,7 @@ export const disponibilidades = pgTable(
     ...timestamps,
   },
   (t) => [index("disponibilidades_persona_idx").on(t.personaId, t.desde)],
-);
+).enableRLS();
 
 // ─── Animales ───────────────────────────────────────────────────────────────
 
@@ -349,7 +368,7 @@ export const animales = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("animales_slug_uq").on(t.slug), index("animales_estado_idx").on(t.estado)],
-);
+).enableRLS();
 
 export const animalEventos = pgTable(
   "animal_eventos",
@@ -365,7 +384,7 @@ export const animalEventos = pgTable(
     ...timestamps,
   },
   (t) => [index("animal_eventos_animal_idx").on(t.animalId, t.fecha)],
-);
+).enableRLS();
 
 /** Dónde estuvo el animal y cuándo. Una estancia abierta = hasta IS NULL. */
 export const estancias = pgTable(
@@ -381,7 +400,7 @@ export const estancias = pgTable(
     ...timestamps,
   },
   (t) => [index("estancias_animal_idx").on(t.animalId, t.desde)],
-);
+).enableRLS();
 
 export const medios = pgTable(
   "medios",
@@ -398,7 +417,7 @@ export const medios = pgTable(
     ...timestamps,
   },
   (t) => [index("medios_animal_idx").on(t.animalId, t.orden)],
-);
+).enableRLS();
 
 // ─── Coordinación ───────────────────────────────────────────────────────────
 
@@ -411,7 +430,7 @@ export const pedidosHogar = pgTable("pedidos_hogar", {
   estado: estadoPedidoHogar("estado").notNull().default("abierto"),
   asignadoA: uuid("asignado_a").references(() => personas.id),
   ...timestamps,
-});
+}).enableRLS();
 
 export const respuestasPedido = pgTable(
   "respuestas_pedido",
@@ -424,7 +443,7 @@ export const respuestasPedido = pgTable(
     ...timestamps,
   },
   (t) => [primaryKey({ columns: [t.pedidoId, t.personaId] })],
-);
+).enableRLS();
 
 export const traslados = pgTable("traslados", {
   id: id(),
@@ -436,7 +455,7 @@ export const traslados = pgTable("traslados", {
   estado: estadoTraslado("estado").notNull().default("pendiente"),
   nota: text("nota"), // el costo del traslado va en gastos (traslado_id)
   ...timestamps,
-});
+}).enableRLS();
 
 export const solicitudesAdopcion = pgTable("solicitudes_adopcion", {
   id: id(),
@@ -446,7 +465,7 @@ export const solicitudesAdopcion = pgTable("solicitudes_adopcion", {
   respuestas: jsonb("respuestas"), // formulario de adopción
   notasInternas: text("notas_internas"),
   ...timestamps,
-});
+}).enableRLS();
 
 // ─── Dinero ─────────────────────────────────────────────────────────────────
 
@@ -466,7 +485,7 @@ export const campanas = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("campanas_slug_uq").on(t.slug)],
-);
+).enableRLS();
 
 export const rifas = pgTable("rifas", {
   campanaId: uuid("campana_id")
@@ -480,7 +499,7 @@ export const rifas = pgTable("rifas", {
   numeroGanador: integer("numero_ganador"),
   evidenciaUrl: text("evidencia_url"),
   ...timestamps,
-});
+}).enableRLS();
 
 export const boletos = pgTable(
   "boletos",
@@ -495,7 +514,7 @@ export const boletos = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("boletos_rifa_numero_uq").on(t.rifaId, t.numero)],
-);
+).enableRLS();
 
 /** Token de Payphone (mismo patrón que deley). Token cifrado en la app. */
 export const tarjetas = pgTable("tarjetas", {
@@ -510,7 +529,7 @@ export const tarjetas = pgTable("tarjetas", {
   vencimiento: text("vencimiento"), // MM/AA
   activa: boolean("activa").notNull().default(true),
   ...timestamps,
-});
+}).enableRLS();
 
 /** Padrinazgo mensual. */
 export const suscripciones = pgTable(
@@ -532,7 +551,7 @@ export const suscripciones = pgTable(
     ...timestamps,
   },
   (t) => [index("suscripciones_proximo_cobro_idx").on(t.estado, t.proximoCobro)],
-);
+).enableRLS();
 
 /** Cada ingreso: Payphone, transferencia o efectivo. */
 export const pagos = pgTable(
@@ -573,7 +592,7 @@ export const pagos = pgTable(
     index("pagos_campana_idx").on(t.campanaId, t.estado),
     index("pagos_animal_idx").on(t.animalId, t.estado),
   ],
-);
+).enableRLS();
 
 /**
  * Reembolso a una persona (hogar temporal, voluntaria, transportista) que pagó
@@ -593,7 +612,7 @@ export const reembolsos = pgTable(
     ...timestamps,
   },
   (t) => [index("reembolsos_persona_idx").on(t.personaId, t.fecha)],
-);
+).enableRLS();
 
 /**
  * Cada egreso, para rendir cuentas por animal y campaña.
@@ -627,7 +646,7 @@ export const gastos = pgTable(
     index("gastos_campana_idx").on(t.campanaId),
     index("gastos_reembolso_idx").on(t.pagadoPor, t.estadoReembolso),
   ],
-);
+).enableRLS();
 // ─── Contenido ──────────────────────────────────────────────────────────────
 
 export const publicaciones = pgTable(
@@ -651,7 +670,7 @@ export const publicaciones = pgTable(
     ...timestamps,
   },
   (t) => [index("publicaciones_estado_idx").on(t.estado, t.programadaPara)],
-);
+).enableRLS();
 
 export const publicacionMedios = pgTable(
   "publicacion_medios",
@@ -663,7 +682,7 @@ export const publicacionMedios = pgTable(
     orden: integer("orden").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.publicacionId, t.medioId] })],
-);
+).enableRLS();
 
 export const enlaces = pgTable(
   "enlaces",
@@ -681,7 +700,7 @@ export const enlaces = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("enlaces_codigo_uq").on(t.codigo)],
-);
+).enableRLS();
 
 /**
  * Pedidos de apoyo en ambas direcciones: la fundación pide a un aliado que
@@ -707,7 +726,7 @@ export const solicitudesApoyo = pgTable(
     ...timestamps,
   },
   (t) => [index("solicitudes_apoyo_aliado_idx").on(t.aliadoId, t.createdAt)],
-);
+).enableRLS();
 
 // ─── WhatsApp ───────────────────────────────────────────────────────────────
 
@@ -723,7 +742,7 @@ export const plantillasWhatsapp = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("plantillas_nombre_idioma_uq").on(t.nombre, t.idioma)],
-);
+).enableRLS();
 
 export const conversaciones = pgTable(
   "conversaciones",
@@ -739,7 +758,7 @@ export const conversaciones = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("conversaciones_wa_id_uq").on(t.waId)],
-);
+).enableRLS();
 
 export const mensajes = pgTable(
   "mensajes",
@@ -763,4 +782,4 @@ export const mensajes = pgTable(
     uniqueIndex("mensajes_wa_message_id_uq").on(t.waMessageId),
     index("mensajes_conversacion_idx").on(t.conversacionId, t.createdAt),
   ],
-);
+).enableRLS();

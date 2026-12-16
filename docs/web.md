@@ -24,7 +24,7 @@ npm -w @fundacion/web run dev
 
 - **Textos:** `src/content/es.ts` y `src/content/en.ts`. Todo es borrador; lo que está `[entre corchetes]` es un dato que falta.
 - **Datos de la fundación** (nombre, correo, WhatsApp, cuentas, montos sugeridos): `src/content/site.ts`.
-- **Colores, radios y ancho:** `src/styles/theme.css` (un solo archivo de variables).
+- **Colores, radios y ancho:** `src/styles/theme.css`. Trae tres paletas (océano, ciruela, mostaza); la activa se elige en `src/styles/paleta.ts` o con `NEXT_PUBLIC_PALETA`. `logo.png` y `og-default.png` usan los colores de océano.
 - **Fuentes:** `src/styles/fonts.ts`.
 - **Imágenes provisionales:** `public/placeholders/`, `public/og-default.png`, `public/logo.png`, `src/app/icon.svg`.
 

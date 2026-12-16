@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/content/site";
+import { colorTema, paleta } from "@/styles/paleta";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -7,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: site.nombreCorto,
     start_url: "/",
     display: "standalone",
-    background_color: "#fbf7f2",
-    theme_color: "#b5482a",
+    background_color: colorTema[paleta].fondo,
+    theme_color: colorTema[paleta].primario,
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

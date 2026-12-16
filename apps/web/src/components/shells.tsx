@@ -10,10 +10,11 @@ import { site } from "@/content/site";
 import { rutas } from "@/lib/routes";
 import { organizacionJsonLd, sitioWebJsonLd } from "@/lib/seo";
 import { fontBody, fontDisplay } from "@/styles/fonts";
+import { paleta } from "@/styles/paleta";
 
 function Html({ lang, children }: { lang: string; children: ReactNode }) {
   return (
-    <html lang={lang} className={`${fontDisplay.variable} ${fontBody.variable}`}>
+    <html lang={lang} data-paleta={paleta} className={`${fontDisplay.variable} ${fontBody.variable}`}>
       <body className="min-h-dvh font-sans antialiased">
         {children}
         <Analytics />

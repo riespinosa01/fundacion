@@ -457,15 +457,25 @@ export const traslados = pgTable("traslados", {
   ...timestamps,
 }).enableRLS();
 
-export const solicitudesAdopcion = pgTable("solicitudes_adopcion", {
-  id: id(),
-  animalId: uuid("animal_id").notNull().references(() => animales.id),
-  personaId: uuid("persona_id").notNull().references(() => personas.id),
-  estado: estadoAdopcion("estado").notNull().default("recibida"),
-  respuestas: jsonb("respuestas"), // formulario de adopción
-  notasInternas: text("notas_internas"),
-  ...timestamps,
-}).enableRLS();
+export const solicitudesAdopcion = pgTable(
+  "solicitudes_adopcion",
+  {
+    id: id(),
+    animalId: uuid("animal_id").notNull().references(() => animales.id),
+    personaId: uuid("persona_id").notNull().references(() => personas.id),
+    estado: estadoAdopcion("estado").notNull().default("recibida"),
+    respuestas: jsonb("respuestas"), // formulario de adopción
+    notasInternas: text("notas_internas"),
+    /** Quién del equipo lleva esta solicitud. */
+    asignadaA: uuid("asignada_a").references(() => usuarios.id),
+    /** Por qué se rechazó o se devolvió. */
+    motivoCierre: text("motivo_cierre"),
+    /** Cuándo se entregó el animal: los seguimientos se cuentan desde aquí. */
+    concretadaAt: timestamp("concretada_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("solicitudes_adopcion_estado_idx").on(t.estado, t.createdAt)],
+).enableRLS();
 
 // ─── Dinero ─────────────────────────────────────────────────────────────────
 

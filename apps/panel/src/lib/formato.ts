@@ -74,6 +74,43 @@ export const ESTADO_ADOPCION: Record<string, string> = {
   devuelta: "Devuelta",
 };
 
+export const ADOPCION_ABIERTA = ["recibida", "en_revision", "entrevista", "visita", "aprobada"] as const;
+export const ADOPCION_CERRADA = ["concretada", "rechazada", "devuelta"] as const;
+
+export const TONO_ADOPCION: Record<string, "neutro" | "info" | "alerta" | "exito" | "apagado" | "peligro"> = {
+  recibida: "alerta",
+  en_revision: "info",
+  entrevista: "info",
+  visita: "info",
+  aprobada: "exito",
+  concretada: "neutro",
+  rechazada: "apagado",
+  devuelta: "peligro",
+};
+
+/** A qué estados puede pasar una solicitud desde cada uno. */
+export const SIGUIENTES_ADOPCION: Record<string, readonly string[]> = {
+  recibida: ["en_revision", "entrevista", "visita", "aprobada", "rechazada"],
+  en_revision: ["entrevista", "visita", "aprobada", "rechazada"],
+  entrevista: ["en_revision", "visita", "aprobada", "rechazada"],
+  visita: ["entrevista", "aprobada", "rechazada"],
+  aprobada: ["concretada", "rechazada"],
+  concretada: ["devuelta"],
+  rechazada: ["en_revision"],
+  devuelta: [],
+};
+
+/** Días después de la entrega en que toca un seguimiento. */
+export const SEGUIMIENTOS_DIAS = [3, 15, 30, 90] as const;
+
+/** Preguntas del formulario de adopción de la web (`respuestas`). */
+export const PREGUNTA_ADOPCION: Record<string, string> = {
+  vivienda: "Vivienda",
+  porQue: "Por qué quiere adoptar",
+  otrosEnCasa: "Quién más vive en la casa",
+  mensaje: "Mensaje",
+};
+
 export const ESTADO_PAGO: Record<string, string> = {
   pendiente: "Pendiente",
   aprobado: "Aprobado",

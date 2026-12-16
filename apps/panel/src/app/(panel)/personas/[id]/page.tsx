@@ -194,7 +194,7 @@ export default async function FichaPersona({ params }: Props) {
               <ul className="divide-y divide-border">
                 {solicitudes.map((s) => (
                   <li key={s.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                    <Link href={`/animales/${s.animalId}`} className="hover:underline">{s.animal}</Link>
+                    <Link href={`/adopciones/${s.id}`} className="hover:underline">{s.animal}</Link>
                     <Badge tono={s.estado === "recibida" ? "alerta" : "neutro"}>{ESTADO_ADOPCION[s.estado]}</Badge>
                   </li>
                 ))}

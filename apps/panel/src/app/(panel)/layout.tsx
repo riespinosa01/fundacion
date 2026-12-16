@@ -8,12 +8,13 @@ import { salir } from "../login/acciones";
 const SECCIONES: (ItemNav & { permiso?: Permiso })[] = [
   { href: "/", texto: "Inicio" },
   { href: "/animales", texto: "Animales", permiso: "animales:ver" },
+  { href: "/adopciones", texto: "Adopciones", permiso: "adopciones:ver" },
   { href: "/personas", texto: "Personas", permiso: "personas:ver" },
   { href: "/usuarios", texto: "Usuarios", permiso: "usuarios:administrar" },
   { href: "/auditoria", texto: "Auditoría", permiso: "auditoria:ver" },
 ];
 
-const PROXIMAMENTE = ["Adopciones", "Hogares y traslados", "Donaciones y gastos", "WhatsApp", "Publicaciones"];
+const PROXIMAMENTE = ["Hogares y traslados", "Donaciones y gastos", "WhatsApp", "Publicaciones"];
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const usuario = await requerirUsuario();
@@ -60,7 +61,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         <Nav items={items} movil />
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+      <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
     </div>
   );
 }

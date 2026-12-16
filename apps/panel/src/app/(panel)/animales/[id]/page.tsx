@@ -269,14 +269,22 @@ export default async function FichaAnimal({ params }: Props) {
           </Tarjeta>
 
           {solicitudes && (
-            <Tarjeta titulo="Solicitudes de adopción">
+            <Tarjeta
+              titulo="Solicitudes de adopción"
+              acciones={
+                p.has("adopciones:editar") &&
+                !["adoptado", "fallecido"].includes(animal.estado) && (
+                  <Link href={`/adopciones/nueva?animal=${id}`} className="text-sm text-primary hover:underline">Registrar</Link>
+                )
+              }
+            >
               {solicitudes.length === 0 ? (
                 <p className="text-sm text-muted">Ninguna.</p>
               ) : (
                 <ul className="divide-y divide-border">
                   {solicitudes.map((s) => (
                     <li key={s.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                      <Link href={`/personas/${s.personaId}`} className="truncate hover:underline">{s.persona}</Link>
+                      <Link href={`/adopciones/${s.id}`} className="truncate hover:underline">{s.persona}</Link>
                       <Badge tono={s.estado === "recibida" ? "alerta" : "neutro"}>{ESTADO_ADOPCION[s.estado]}</Badge>
                     </li>
                   ))}

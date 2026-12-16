@@ -65,6 +65,21 @@ insert into animal_eventos (animal_id, tipo, fecha, descripcion, publico, regist
 insert into solicitudes_adopcion (animal_id, persona_id, estado) values
   ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000004', 'recibida');
 
+-- Adopción concretada hace 20 días, con el seguimiento de los 3 días hecho y el de los 15 vencido
+insert into animales (id, slug, nombre, especie, sexo, tamano, estado, esterilizado, fecha_rescate) values
+  ('20000000-0000-4000-8000-000000000004', 'canela', 'Canela', 'perro', 'hembra', 'pequeno', 'adoptado', true, '2026-08-01')
+on conflict do nothing;
+
+insert into solicitudes_adopcion (id, animal_id, persona_id, estado, asignada_a, concretada_at, respuestas) values
+  ('30000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000004',
+   'concretada', '00000000-0000-4000-8000-000000000002', now() - interval '20 days',
+   '{"vivienda": "Casa con patio", "porQue": "Queremos una compañera para nuestro otro perro.", "otrosEnCasa": "Pareja y un perro adulto"}')
+on conflict do nothing;
+
+insert into animal_eventos (animal_id, tipo, fecha, descripcion, publico, registrado_por) values
+  ('20000000-0000-4000-8000-000000000004', 'adopcion', now() - interval '20 days', '¡Encontró familia!', true, '00000000-0000-4000-8000-000000000002'),
+  ('20000000-0000-4000-8000-000000000004', 'seguimiento_adopcion', now() - interval '17 days', 'Se adaptó bien; ya juega con el otro perro.', false, '00000000-0000-4000-8000-000000000002');
+
 insert into traslados (animal_id, origen, destino, fecha_hora, conductor_id, estado) values
   ('20000000-0000-4000-8000-000000000003', 'Clínica Veterinaria Norte', 'Hogar de Jorge', now() + interval '3 days', '10000000-0000-4000-8000-000000000002', 'pendiente');
 

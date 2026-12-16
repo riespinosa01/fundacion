@@ -18,6 +18,7 @@ export function Formulario({
   variante = "primario",
   className = "space-y-4",
   extra,
+  limpiarAlGuardar = true,
 }: {
   accion: (previo: Resultado, form: FormData) => Promise<Resultado>;
   children?: ReactNode;
@@ -26,6 +27,8 @@ export function Formulario({
   className?: string;
   /** Botones adicionales junto al de enviar (p. ej. Cancelar). */
   extra?: ReactNode;
+  /** false: tras guardar, los campos quedan con lo enviado (formularios de edición). */
+  limpiarAlGuardar?: boolean;
 }) {
   const [estado, enviar, pendiente] = useActionState(accion, undefined);
   const ref = useRef<HTMLFormElement>(null);
@@ -34,8 +37,8 @@ export function Formulario({
   // cuando la acción devuelve un error, y se pierde lo escrito. Por eso se envía
   // a mano y solo se limpia cuando la acción confirma (`ok`).
   useEffect(() => {
-    if (estado?.ok) ref.current?.reset();
-  }, [estado]);
+    if (estado?.ok && limpiarAlGuardar) ref.current?.reset();
+  }, [estado, limpiarAlGuardar]);
 
   return (
     <form

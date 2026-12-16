@@ -3,12 +3,11 @@ import { and, count, desc, eq, gte, inArray, lte, sql, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "@/lib/db";
 import { requerirUsuario } from "@/lib/sesion";
-import { ESTADO_ADOPCION, ESTADO_ANIMAL, TONO_ESTADO, dinero, fecha, fechaHora } from "@/lib/formato";
+import { seguimientosPorVencer } from "@/lib/adopciones";
+import { ADOPCION_ABIERTA, ESTADO_ADOPCION, ESTADO_ANIMAL, TONO_ADOPCION, TONO_ESTADO, dinero, fecha, fechaHora } from "@/lib/formato";
 import { Badge, PageHeader, Tarjeta } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
-
-const ADOPCION_ABIERTA = ["recibida", "en_revision", "entrevista", "visita"] as const;
 
 export default async function Inicio() {
   const usuario = await requerirUsuario();
@@ -21,6 +20,7 @@ export default async function Inicio() {
       <div className="grid gap-5 lg:grid-cols-2">
         {p.has("animales:ver") && <Animales />}
         {p.has("adopciones:ver") && <Adopciones />}
+        {p.has("adopciones:ver") && <Seguimientos />}
         {p.has("animales:ver") && <Traslados />}
         {p.has("dinero:ver") && <Dinero />}
       </div>
@@ -95,7 +95,7 @@ async function Adopciones() {
     .limit(6);
 
   return (
-    <Tarjeta titulo="Solicitudes de adopción abiertas">
+    <Tarjeta titulo="Solicitudes de adopción abiertas" acciones={<Link href="/adopciones" className="text-sm text-primary hover:underline">Ver todas</Link>}>
       {filas.length === 0 ? (
         <p className="text-sm text-muted">No hay solicitudes pendientes.</p>
       ) : (
@@ -103,14 +103,45 @@ async function Adopciones() {
           {filas.map((f) => (
             <li key={f.id} className="flex items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
-                <p className="truncate font-medium">
-                  {f.persona} → <Link href={`/animales/${f.animalId}`} className="hover:underline">{f.animal}</Link>
-                </p>
+                <Link href={`/adopciones/${f.id}`} className="block truncate font-medium hover:underline">
+                  {f.persona} → {f.animal}
+                </Link>
                 <p className="text-xs text-muted">{fecha(f.creada)}</p>
               </div>
-              <Badge tono={f.estado === "recibida" ? "alerta" : "info"}>{ESTADO_ADOPCION[f.estado]}</Badge>
+              <Badge tono={TONO_ADOPCION[f.estado]}>{ESTADO_ADOPCION[f.estado]}</Badge>
             </li>
           ))}
+        </ul>
+      )}
+    </Tarjeta>
+  );
+}
+
+async function Seguimientos() {
+  const lista = await seguimientosPorVencer(7);
+  const hoy = Date.now();
+  return (
+    <Tarjeta titulo="Seguimientos de adopción">
+      {lista.length === 0 ? (
+        <p className="text-sm text-muted">Ningún seguimiento vence esta semana.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {lista.map((x) => {
+            const vencido = x.proximo!.fecha.getTime() < hoy;
+            return (
+              <li key={x.solicitudId} className="flex items-center justify-between gap-3 py-2.5">
+                <div className="min-w-0">
+                  <Link href={`/adopciones/${x.solicitudId}`} className="block truncate font-medium hover:underline">
+                    {x.animal} con {x.persona}
+                  </Link>
+                  <p className="text-xs text-muted">
+                    A los {x.proximo!.dia} días · {fecha(x.proximo!.fecha)}
+                  </p>
+                </div>
+                <Badge tono={vencido ? "peligro" : "alerta"}>{vencido ? "Vencido" : "Esta semana"}</Badge>
+              </li>
+            );
+          })}
         </ul>
       )}
     </Tarjeta>

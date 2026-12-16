@@ -9,7 +9,12 @@ import { PageHeader, Vacio } from "@/components/ui";
 export const metadata: Metadata = { title: "Auditoría" };
 export const dynamic = "force-dynamic";
 
-const ENLACE: Record<string, string> = { animales: "/animales", personas: "/personas", usuarios: "/usuarios" };
+const ENLACE: Record<string, string> = {
+  animales: "/animales",
+  personas: "/personas",
+  usuarios: "/usuarios",
+  solicitudes_adopcion: "/adopciones",
+};
 const IGNORAR = new Set(["updatedAt", "createdAt"]);
 
 /** Campos que cambiaron entre `antes` y `despues`. */

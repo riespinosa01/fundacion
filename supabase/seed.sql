@@ -99,3 +99,19 @@ insert into gastos (categoria, descripcion, monto_centavos, fecha, animal_id, pr
   ('alimento', 'Saco de croquetas', 3200, '2026-12-08', '20000000-0000-4000-8000-000000000001', null, '10000000-0000-4000-8000-000000000001', 'pendiente', '00000000-0000-4000-8000-000000000003');
 
 commit;
+
+-- Costos previstos: lo que ya se sabe que va a costar (base del equilibrio y las prioridades)
+insert into costos_previstos (id, animal_id, categoria, descripcion, monto_centavos, recurrencia, prioridad, fecha, registrado_por) values
+  ('40000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000003', 'alimento', 'Alimento para perro grande', 3000, 'mensual', 'normal', '2026-11-01', '00000000-0000-4000-8000-000000000002'),
+  ('40000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000003', 'veterinaria', 'Cirugía de rodilla', 25000, 'unica', 'urgente', '2027-01-15', '00000000-0000-4000-8000-000000000002'),
+  ('40000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', 'arena_e_higiene', 'Arena y comida de gato', 1800, 'mensual', 'normal', '2026-11-01', '00000000-0000-4000-8000-000000000002'),
+  ('40000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000002', 'esterilizacion', 'Esterilización', 4000, 'unica', 'alta', '2027-01-31', '00000000-0000-4000-8000-000000000002'),
+  ('40000000-0000-4000-8000-000000000005', null, 'operacion', 'Hosting, dominio y WhatsApp Business', 1500, 'mensual', 'normal', '2026-12-01', '00000000-0000-4000-8000-000000000003')
+on conflict do nothing;
+
+-- Metas de la fundación
+insert into metas (id, titulo, metrica, objetivo, desde, hasta, registrado_por) values
+  ('50000000-0000-4000-8000-000000000001', 'Padrinazgos cubren el 80 % del costo mensual', 'cobertura_mensual', 80, '2026-12-01', '2027-06-30', '00000000-0000-4000-8000-000000000001'),
+  ('50000000-0000-4000-8000-000000000002', '3 meses de reserva', 'reserva_meses', 3, '2026-12-01', '2027-12-31', '00000000-0000-4000-8000-000000000001'),
+  ('50000000-0000-4000-8000-000000000003', '12 adopciones en el año', 'adopciones', 12, '2026-12-01', '2027-11-30', '00000000-0000-4000-8000-000000000001')
+on conflict do nothing;

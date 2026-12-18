@@ -153,7 +153,28 @@ export const categoriaGasto = pgEnum("categoria_gasto", [
   "arena_e_higiene",
   "accesorios", // platos, camas, correas, transportadoras
   "transporte",
+  "operacion", // plataformas, banco, servicios, papelería
+  "comisiones", // pasarela de pago y bancos
+  "difusion", // publicidad, impresión, eventos
+  "personal", // honorarios o pagos a personas que trabajan para la fundación
   "otros",
+]);
+/** Si un costo previsto se paga una vez o cada mes. */
+export const recurrenciaCosto = pgEnum("recurrencia_costo", ["unica", "mensual"]);
+export const prioridad = pgEnum("prioridad", ["urgente", "alta", "normal", "baja"]);
+export const estadoCostoPrevisto = pgEnum("estado_costo_previsto", ["pendiente", "cubierto", "cancelado"]);
+/**
+ * Qué mide una meta. Unidad de `metas.objetivo` según la métrica:
+ * centavos (ingreso_recurrente, recaudacion), animales (animales_a_cargo),
+ * adopciones (adopciones), porcentaje entero (cobertura_mensual) o meses (reserva_meses).
+ */
+export const metricaMeta = pgEnum("metrica_meta", [
+  "animales_a_cargo",
+  "adopciones",
+  "ingreso_recurrente",
+  "recaudacion",
+  "cobertura_mensual",
+  "reserva_meses",
 ]);
 export const estadoReembolso = pgEnum("estado_reembolso", [
   "no_aplica", // lo pagó la fundación directamente
@@ -179,6 +200,8 @@ export const estadoPublicacion = pgEnum("estado_publicacion", [
 export const direccionMensaje = pgEnum("direccion_mensaje", ["entrante", "saliente"]);
 export const estadoConversacion = pgEnum("estado_conversacion", ["abierta", "pendiente", "cerrada"]);
 /** Roles del panel interno. Un usuario puede tener varios. */
+/** humano: entra al panel con su correo. agente: un agente de IA que entra por MCP con una clave. */
+export const tipoUsuario = pgEnum("tipo_usuario", ["humano", "agente"]);
 export const rolUsuario = pgEnum("rol_usuario", [
   "admin", // todo, incluidos usuarios y auditoría
   "coordinacion", // animales, personas, hogares, adopciones
@@ -218,12 +241,34 @@ export const usuarios = pgTable("usuarios", {
   /** Siempre en minúsculas. */
   email: text("email").notNull().unique(),
   nombre: text("nombre").notNull(),
+  tipo: tipoUsuario("tipo").notNull().default("humano"),
   roles: rolUsuario("roles").array().notNull().default([]),
   /** false = sin acceso, sin borrar su historial en auditoría. */
   activo: boolean("activo").notNull().default(true),
   ultimoAccesoAt: timestamp("ultimo_acceso_at", { withTimezone: true }),
   ...timestamps,
 }).enableRLS();
+
+/**
+ * Claves de API para agentes (MCP). Se guarda solo el SHA-256; la clave se
+ * muestra una vez al crearla. El agente actúa con los roles de su usuario.
+ */
+export const clavesApi = pgTable(
+  "claves_api",
+  {
+    id: id(),
+    usuarioId: uuid("usuario_id").notNull().references(() => usuarios.id),
+    nombre: text("nombre").notNull(),
+    /** Primeros caracteres, para reconocerla en la lista. */
+    prefijo: text("prefijo").notNull(),
+    hashSha256: text("hash_sha256").notNull(),
+    ultimoUsoAt: timestamp("ultimo_uso_at", { withTimezone: true }),
+    revocadaAt: timestamp("revocada_at", { withTimezone: true }),
+    creadaPor: uuid("creada_por").references(() => usuarios.id),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("claves_api_hash_uq").on(t.hashSha256)],
+).enableRLS();
 
 export const auditoria = pgTable("auditoria", {
   id: id(),
@@ -595,6 +640,9 @@ export const pagos = pgTable(
     utmCampaign: text("utm_campaign"),
     reciboEnviadoAt: timestamp("recibo_enviado_at", { withTimezone: true }),
     aprobadoAt: timestamp("aprobado_at", { withTimezone: true }),
+    nota: text("nota"),
+    /** Quién lo registró a mano (transferencia, efectivo); null = la web o la pasarela. */
+    registradoPor: uuid("registrado_por").references(() => usuarios.id),
     ...timestamps,
   },
   (t) => [
@@ -645,6 +693,9 @@ export const gastos = pgTable(
     // Quién vendió y quién pagó
     proveedorId: uuid("proveedor_id").references(() => personas.id),
     pagadoPor: uuid("pagado_por").references(() => personas.id), // null = la fundación
+    metodo: metodoPago("metodo"),
+    /** El costo previsto que este gasto cubre, si lo había. */
+    costoPrevistoId: uuid("costo_previsto_id").references(() => costosPrevistos.id),
     estadoReembolso: estadoReembolso("estado_reembolso").notNull().default("no_aplica"),
     reembolsoId: uuid("reembolso_id").references(() => reembolsos.id),
     comprobanteMedioId: uuid("comprobante_medio_id").references(() => medios.id),
@@ -655,8 +706,56 @@ export const gastos = pgTable(
     index("gastos_animal_idx").on(t.animalId),
     index("gastos_campana_idx").on(t.campanaId),
     index("gastos_reembolso_idx").on(t.pagadoPor, t.estadoReembolso),
+    index("gastos_fecha_idx").on(t.fecha),
   ],
 ).enableRLS();
+/**
+ * Lo que se sabe que va a costar: la comida mensual de un animal, una cirugía
+ * pendiente, el hosting. Es la base del costo mensual comprometido, del punto
+ * de equilibrio y del orden de prioridad. Sin animal = costo general.
+ * Cuando se paga, el gasto apunta aquí (gastos.costo_previsto_id).
+ */
+export const costosPrevistos = pgTable(
+  "costos_previstos",
+  {
+    id: id(),
+    animalId: uuid("animal_id").references(() => animales.id),
+    campanaId: uuid("campana_id").references(() => campanas.id),
+    categoria: categoriaGasto("categoria").notNull(),
+    descripcion: text("descripcion").notNull(),
+    montoCentavos: integer("monto_centavos").notNull(),
+    recurrencia: recurrenciaCosto("recurrencia").notNull(),
+    prioridad: prioridad("prioridad").notNull().default("normal"),
+    estado: estadoCostoPrevisto("estado").notNull().default("pendiente"),
+    /** Mensual: desde cuándo corre. Única: cuándo hace falta (fecha límite). */
+    fecha: date("fecha"),
+    /** Mensual: hasta cuándo (null = sigue). */
+    hasta: date("hasta"),
+    notas: text("notas"),
+    registradoPor: uuid("registrado_por").references(() => usuarios.id),
+    ...timestamps,
+  },
+  (t) => [
+    index("costos_previstos_estado_idx").on(t.estado, t.recurrencia),
+    index("costos_previstos_animal_idx").on(t.animalId),
+  ],
+).enableRLS();
+
+/** Objetivos de la fundación: cuántos animales, cuánto ingreso recurrente, cuántos meses de reserva. */
+export const metas = pgTable("metas", {
+  id: id(),
+  titulo: text("titulo").notNull(),
+  metrica: metricaMeta("metrica").notNull(),
+  /** Unidad según metrica_meta (centavos, animales, %, meses). */
+  objetivo: integer("objetivo").notNull(),
+  desde: date("desde").notNull(),
+  hasta: date("hasta").notNull(),
+  activa: boolean("activa").notNull().default(true),
+  notas: text("notas"),
+  registradoPor: uuid("registrado_por").references(() => usuarios.id),
+  ...timestamps,
+}).enableRLS();
+
 // ─── Contenido ──────────────────────────────────────────────────────────────
 
 export const publicaciones = pgTable(

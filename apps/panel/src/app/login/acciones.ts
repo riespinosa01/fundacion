@@ -23,7 +23,7 @@ async function tieneAcceso(email: string): Promise<boolean> {
   const [fila] = await db()
     .select({ id: schema.usuarios.id })
     .from(schema.usuarios)
-    .where(and(eq(schema.usuarios.email, email), eq(schema.usuarios.activo, true)))
+    .where(and(eq(schema.usuarios.email, email), eq(schema.usuarios.activo, true), eq(schema.usuarios.tipo, "humano")))
     .limit(1);
   return Boolean(fila);
 }

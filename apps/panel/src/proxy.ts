@@ -6,7 +6,8 @@ import { createServerClient } from "@supabase/ssr";
  * tiene sesión. Es solo la primera barrera: cada página y cada acción vuelve a
  * comprobar usuario y permisos (lib/sesion.ts).
  */
-const PUBLICAS = ["/login", "/auth/", "/sin-acceso", "/robots.txt"];
+// /api/mcp se autentica con la clave del agente (Bearer), no con la sesión.
+const PUBLICAS = ["/login", "/auth/", "/sin-acceso", "/robots.txt", "/api/mcp"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

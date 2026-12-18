@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { ROL_INFO, esRol } from "@/lib/permisos";
 import { usuarioActual } from "@/lib/sesion";
@@ -37,7 +37,7 @@ async function EntrarDev() {
   const usuarios = await db()
     .select()
     .from(schema.usuarios)
-    .where(eq(schema.usuarios.activo, true))
+    .where(and(eq(schema.usuarios.activo, true), eq(schema.usuarios.tipo, "humano")))
     .orderBy(asc(schema.usuarios.nombre));
 
   return (

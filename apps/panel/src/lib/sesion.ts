@@ -86,7 +86,7 @@ const estadoSesion = cache(async (): Promise<Estado> => {
     const id = (await cookies()).get(COOKIE_DEV)?.value;
     if (!id || !UUID.test(id)) return { estado: "sin_sesion" };
     const [fila] = await db().select().from(schema.usuarios).where(eq(schema.usuarios.id, id)).limit(1);
-    if (!fila?.activo) return { estado: "sin_sesion" };
+    if (!fila?.activo || fila.tipo !== "humano") return { estado: "sin_sesion" };
     await marcarAcceso(fila);
     return { estado: "ok", usuario: armar(fila) };
   }
@@ -98,7 +98,8 @@ const estadoSesion = cache(async (): Promise<Estado> => {
   if (!auth?.email) return { estado: "sin_sesion" };
 
   const fila = await resolverUsuario(auth.id, auth.email);
-  if (!fila || !fila.activo) return { estado: "sin_acceso", email: auth.email };
+  // Los agentes entran solo por MCP con su clave, nunca por el login.
+  if (!fila || !fila.activo || fila.tipo !== "humano") return { estado: "sin_acceso", email: auth.email };
   await marcarAcceso(fila);
   return { estado: "ok", usuario: armar(fila) };
 });

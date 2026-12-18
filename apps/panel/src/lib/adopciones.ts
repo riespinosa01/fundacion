@@ -35,7 +35,8 @@ export async function seguimientos(filtro?: SQL): Promise<Seguimiento[]> {
       concretadaAt: s.concretadaAt,
       hechos: sql<number>`(
         select count(*)::int from ${schema.animalEventos} e
-        where e.animal_id = ${s.animalId} and e.tipo = 'seguimiento_adopcion' and e.fecha >= ${s.concretadaAt}
+        where e.animal_id = "solicitudes_adopcion"."animal_id" and e.tipo = 'seguimiento_adopcion'
+          and e.fecha >= "solicitudes_adopcion"."concretada_at"
       )`,
     })
     .from(s)

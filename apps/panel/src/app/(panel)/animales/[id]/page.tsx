@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, asc, desc, eq, sum } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { requerirPermiso } from "@/lib/sesion";
 import {
@@ -18,10 +18,16 @@ import {
   esUuid,
   fecha,
   hoyISO,
+  CATEGORIA_GASTO,
+  PRIORIDAD,
+  RECURRENCIA,
 } from "@/lib/formato";
 import { BotonEnviar, Formulario } from "@/components/formulario";
 import { Badge, BotonLink, Campo, CampoSelect, CampoTexto, Casilla, Dato, Datos, PageHeader, Tarjeta } from "@/components/ui";
 import { cambiarEstado, cambiarPublicado, moverAnimal, registrarEvento } from "../acciones";
+import { crearCostoPrevisto } from "../../finanzas/acciones";
+import { costosPrevistos, prioridadAnimales } from "@/lib/dominio/finanzas";
+import { hoyQuito } from "@/lib/dominio/base";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +54,7 @@ export default async function FichaAnimal({ params }: Props) {
   const editar = p.has("animales:editar");
   const publicar = editar || p.has("contenido:editar");
 
-  const [eventos, estancias, hogares, solicitudes, gastado] = await Promise.all([
+  const [eventos, estancias, hogares, solicitudes, finanzas] = await Promise.all([
     db()
       .select({
         id: schema.animalEventos.id,
@@ -98,13 +104,10 @@ export default async function FichaAnimal({ params }: Props) {
           .orderBy(desc(schema.solicitudesAdopcion.createdAt))
       : Promise.resolve(null),
     p.has("dinero:ver")
-      ? db()
-          .select({ total: sum(schema.gastos.montoCentavos) })
-          .from(schema.gastos)
-          .where(eq(schema.gastos.animalId, id))
-          .then(([f]) => Number(f?.total ?? 0))
+      ? Promise.all([prioridadAnimales(usuario, { animalId: id }), costosPrevistos(usuario, { animalId: id })]).then(([r, c]) => ({ resumen: r[0], costos: c }))
       : Promise.resolve(null),
   ]);
+  const preverCostos = p.has("dinero:editar") || p.has("animales:editar");
 
   const actual = estancias.find((e) => !e.hasta);
 
@@ -123,7 +126,7 @@ export default async function FichaAnimal({ params }: Props) {
       />
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <Tarjeta titulo="Datos">
             <Datos>
               <Dato etiqueta="Tamaño">{animal.tamano ? TAMANO[animal.tamano] : "Sin dato"}</Dato>
@@ -133,7 +136,6 @@ export default async function FichaAnimal({ params }: Props) {
               <Dato etiqueta="Rescate">
                 {animal.fechaRescate ? `${fecha(animal.fechaRescate)}${animal.sectorRescate ? `, ${animal.sectorRescate}` : ""}` : null}
               </Dato>
-              {gastado !== null && <Dato etiqueta="Gastado en este animal">{dinero(gastado)}</Dato>}
               {animal.necesidadesEspeciales && (
                 <div className="sm:col-span-2">
                   <Dato etiqueta="Necesidades especiales">{animal.necesidadesEspeciales}</Dato>
@@ -173,7 +175,56 @@ export default async function FichaAnimal({ params }: Props) {
           </Tarjeta>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
+          {finanzas?.resumen && (
+            <Tarjeta titulo="Costos y fondos" acciones={<Link href="/finanzas" className="text-sm text-primary hover:underline">Finanzas</Link>}>
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div><dt className="text-xs text-muted">Costo mensual previsto</dt><dd className="font-semibold tabular-nums">{dinero(finanzas.resumen.costoMensualPrevisto)}</dd></div>
+                <div>
+                  <dt className="text-xs text-muted">Padrinos al mes</dt>
+                  <dd className="font-semibold tabular-nums">
+                    {dinero(finanzas.resumen.padrinazgoMensual)}
+                    {finanzas.resumen.coberturaMensualPct !== null && <span className="font-normal text-muted"> ({finanzas.resumen.coberturaMensualPct} %)</span>}
+                  </dd>
+                </div>
+                <div><dt className="text-xs text-muted">Gastado en total</dt><dd className="font-semibold tabular-nums">{dinero(finanzas.resumen.gastado)}</dd></div>
+                <div><dt className="text-xs text-muted">Donado para él</dt><dd className="font-semibold tabular-nums">{dinero(finanzas.resumen.recibidoDirigido)}</dd></div>
+              </dl>
+              {finanzas.resumen.necesita > 0 && (
+                <p className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">Falta cubrir {dinero(finanzas.resumen.necesita)} (déficit del mes + costos únicos pendientes).</p>
+              )}
+              {finanzas.costos.length > 0 && (
+                <ul className="mt-3 divide-y divide-border border-t border-border text-sm">
+                  {finanzas.costos.map((c) => (
+                    <li key={c.id} className="flex items-center justify-between gap-2 py-2">
+                      <span className="min-w-0">
+                        <span className="block truncate">{c.descripcion}</span>
+                        <span className="text-xs text-muted">{PRIORIDAD[c.prioridad]} · {RECURRENCIA[c.recurrencia].toLowerCase()}</span>
+                      </span>
+                      <span className="shrink-0 tabular-nums">{dinero(c.montoCentavos)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {preverCostos && (
+                <details className="mt-3 border-t border-border pt-3">
+                  <summary className="cursor-pointer text-sm font-medium text-primary">Prever un costo</summary>
+                  <Formulario accion={crearCostoPrevisto} boton="Agregar" className="mt-3 space-y-3">
+                    <input type="hidden" name="animalId" value={id} />
+                    <Campo label="Descripción" name="descripcion" required placeholder="Alimento renal" />
+                    <div className="grid grid-cols-2 gap-3">
+                      <CampoSelect label="Cada cuánto" name="recurrencia" opciones={Object.entries(RECURRENCIA) as [string, string][]} />
+                      <Campo label="Monto (USD)" name="monto" inputMode="decimal" required placeholder="30" />
+                      <CampoSelect label="Categoría" name="categoria" opciones={Object.entries(CATEGORIA_GASTO) as [string, string][]} />
+                      <CampoSelect label="Prioridad" name="prioridad" defaultValue="normal" opciones={Object.entries(PRIORIDAD) as [string, string][]} />
+                    </div>
+                    <Campo label="Fecha" name="fecha" type="date" defaultValue={hoyQuito()} ayuda="Mensual: desde cuándo. Una vez: para cuándo." />
+                  </Formulario>
+                </details>
+              )}
+            </Tarjeta>
+          )}
+
           <Tarjeta titulo="Dónde está">
             {actual ? (
               <p>

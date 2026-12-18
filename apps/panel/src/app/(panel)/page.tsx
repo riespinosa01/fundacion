@@ -215,7 +215,7 @@ async function Dinero() {
     .where(eq(schema.suscripciones.estado, "activa"));
 
   return (
-    <Tarjeta titulo="Dinero">
+    <Tarjeta titulo="Dinero" acciones={<Link href="/finanzas" className="text-sm text-primary hover:underline">Finanzas</Link>}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Numero
           valor={dinero(Number(pendientes?.total ?? 0))}

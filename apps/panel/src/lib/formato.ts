@@ -148,7 +148,9 @@ export function hoyISO(): string {
 }
 
 export function dinero(centavos: number | null | undefined): string {
-  return ((centavos ?? 0) / 100).toLocaleString("es-EC", { style: "currency", currency: "USD" });
+  const v = (centavos ?? 0) / 100;
+  const t = Math.abs(v).toLocaleString("es-EC", { style: "currency", currency: "USD" });
+  return v < 0 ? `−${t}` : t;
 }
 
 /** Edad aproximada a partir de la fecha de nacimiento estimada. */
@@ -189,4 +191,54 @@ export function slugificar(texto: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
+}
+
+// ─── Finanzas ───────────────────────────────────────────────────────────────
+
+export const CATEGORIA_GASTO: Record<string, string> = {
+  veterinaria: "Veterinaria",
+  medicinas: "Medicinas",
+  esterilizacion: "Esterilización",
+  alimento: "Alimento",
+  arena_e_higiene: "Arena e higiene",
+  accesorios: "Accesorios",
+  transporte: "Transporte",
+  operacion: "Operación",
+  comisiones: "Comisiones",
+  difusion: "Difusión",
+  personal: "Personal",
+  otros: "Otros",
+};
+
+export const PRIORIDAD: Record<string, string> = { urgente: "Urgente", alta: "Alta", normal: "Normal", baja: "Baja" };
+export const TONO_PRIORIDAD: Record<string, "peligro" | "alerta" | "neutro" | "apagado"> = {
+  urgente: "peligro",
+  alta: "alerta",
+  normal: "neutro",
+  baja: "apagado",
+};
+export const RECURRENCIA: Record<string, string> = { unica: "Una vez", mensual: "Cada mes" };
+
+export const METRICA_META: Record<string, { etiqueta: string; unidad: string }> = {
+  animales_a_cargo: { etiqueta: "Animales a cargo", unidad: "animales" },
+  adopciones: { etiqueta: "Adopciones concretadas", unidad: "adopciones" },
+  ingreso_recurrente: { etiqueta: "Ingreso recurrente mensual", unidad: "dólares" },
+  recaudacion: { etiqueta: "Recaudación en el período", unidad: "dólares" },
+  cobertura_mensual: { etiqueta: "Cobertura del costo mensual", unidad: "%" },
+  reserva_meses: { etiqueta: "Reserva", unidad: "meses" },
+};
+
+/** Valor de una meta en su unidad, legible. */
+export function valorMeta(metrica: string, valor: number): string {
+  if (metrica === "ingreso_recurrente" || metrica === "recaudacion") return dinero(valor);
+  if (metrica === "cobertura_mensual") return `${valor} %`;
+  if (metrica === "reserva_meses") return `${valor.toLocaleString("es-EC")} ${valor === 1 ? "mes" : "meses"}`;
+  return valor.toLocaleString("es-EC");
+}
+
+/** Dinero sin centavos, para cifras grandes en tarjetas. */
+export function dineroCorto(centavos: number | null | undefined): string {
+  const v = (centavos ?? 0) / 100;
+  const t = Math.abs(v).toLocaleString("es-EC", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  return v < 0 ? `−${t}` : t;
 }

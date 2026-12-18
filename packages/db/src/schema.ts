@@ -153,7 +153,28 @@ export const categoriaGasto = pgEnum("categoria_gasto", [
   "arena_e_higiene",
   "accesorios", // platos, camas, correas, transportadoras
   "transporte",
+  "operacion", // plataformas, banco, servicios, papelería
+  "comisiones", // pasarela de pago y bancos
+  "difusion", // publicidad, impresión, eventos
+  "personal", // honorarios o pagos a personas que trabajan para la fundación
   "otros",
+]);
+/** Si un costo previsto se paga una vez o cada mes. */
+export const recurrenciaCosto = pgEnum("recurrencia_costo", ["unica", "mensual"]);
+export const prioridad = pgEnum("prioridad", ["urgente", "alta", "normal", "baja"]);
+export const estadoCostoPrevisto = pgEnum("estado_costo_previsto", ["pendiente", "cubierto", "cancelado"]);
+/**
+ * Qué mide una meta. Unidad de `metas.objetivo` según la métrica:
+ * centavos (ingreso_recurrente, recaudacion), animales (animales_a_cargo),
+ * adopciones (adopciones), porcentaje entero (cobertura_mensual) o meses (reserva_meses).
+ */
+export const metricaMeta = pgEnum("metrica_meta", [
+  "animales_a_cargo",
+  "adopciones",
+  "ingreso_recurrente",
+  "recaudacion",
+  "cobertura_mensual",
+  "reserva_meses",
 ]);
 export const estadoReembolso = pgEnum("estado_reembolso", [
   "no_aplica", // lo pagó la fundación directamente
@@ -178,6 +199,16 @@ export const estadoPublicacion = pgEnum("estado_publicacion", [
 ]);
 export const direccionMensaje = pgEnum("direccion_mensaje", ["entrante", "saliente"]);
 export const estadoConversacion = pgEnum("estado_conversacion", ["abierta", "pendiente", "cerrada"]);
+/** Roles del panel interno. Un usuario puede tener varios. */
+/** humano: entra al panel con su correo. agente: un agente de IA que entra por MCP con una clave. */
+export const tipoUsuario = pgEnum("tipo_usuario", ["humano", "agente"]);
+export const rolUsuario = pgEnum("rol_usuario", [
+  "admin", // todo, incluidos usuarios y auditoría
+  "coordinacion", // animales, personas, hogares, adopciones
+  "finanzas", // pagos, gastos, reembolsos, campañas
+  "contenido", // publicaciones y fichas públicas
+  "voluntariado", // solo lectura de animales
+]);
 
 // ─── Sistema ────────────────────────────────────────────────────────────────
 
@@ -195,16 +226,49 @@ export const fundacion = pgTable("fundacion", {
     { banco: string; tipo: string; numero: string; titular: string }[]
   >().default([]),
   ...timestamps,
-});
+}).enableRLS();
 
-/** Personas con acceso al panel (Supabase Auth). */
+/**
+ * Personas con acceso al panel. Un administrador las da de alta por correo; el
+ * primer ingreso con Supabase Auth liga `auth_user_id`. Los permisos salen de
+ * `roles` (ver apps/panel/src/lib/permisos.ts).
+ */
 export const usuarios = pgTable("usuarios", {
-  id: uuid("id").primaryKey(), // = auth.users.id
+  id: id(),
+  /** auth.users.id; null hasta el primer ingreso. */
+  authUserId: uuid("auth_user_id").unique(),
   personaId: uuid("persona_id").references(() => personas.id),
+  /** Siempre en minúsculas. */
   email: text("email").notNull().unique(),
   nombre: text("nombre").notNull(),
+  tipo: tipoUsuario("tipo").notNull().default("humano"),
+  roles: rolUsuario("roles").array().notNull().default([]),
+  /** false = sin acceso, sin borrar su historial en auditoría. */
+  activo: boolean("activo").notNull().default(true),
+  ultimoAccesoAt: timestamp("ultimo_acceso_at", { withTimezone: true }),
   ...timestamps,
-});
+}).enableRLS();
+
+/**
+ * Claves de API para agentes (MCP). Se guarda solo el SHA-256; la clave se
+ * muestra una vez al crearla. El agente actúa con los roles de su usuario.
+ */
+export const clavesApi = pgTable(
+  "claves_api",
+  {
+    id: id(),
+    usuarioId: uuid("usuario_id").notNull().references(() => usuarios.id),
+    nombre: text("nombre").notNull(),
+    /** Primeros caracteres, para reconocerla en la lista. */
+    prefijo: text("prefijo").notNull(),
+    hashSha256: text("hash_sha256").notNull(),
+    ultimoUsoAt: timestamp("ultimo_uso_at", { withTimezone: true }),
+    revocadaAt: timestamp("revocada_at", { withTimezone: true }),
+    creadaPor: uuid("creada_por").references(() => usuarios.id),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("claves_api_hash_uq").on(t.hashSha256)],
+).enableRLS();
 
 export const auditoria = pgTable("auditoria", {
   id: id(),
@@ -215,7 +279,7 @@ export const auditoria = pgTable("auditoria", {
   antes: jsonb("antes"),
   despues: jsonb("despues"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();
 
 // ─── Personas ───────────────────────────────────────────────────────────────
 
@@ -244,7 +308,7 @@ export const personas = pgTable(
     uniqueIndex("personas_whatsapp_uq").on(t.whatsapp),
     index("personas_email_idx").on(t.email),
   ],
-);
+).enableRLS();
 
 /** Cuentas en redes de una persona u organización (para aliados y donantes). */
 export const redesPersona = pgTable(
@@ -259,7 +323,7 @@ export const redesPersona = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("redes_persona_red_usuario_uq").on(t.red, t.usuario)],
-);
+).enableRLS();
 
 /** Perfil de aliado de difusión (1:1 con persona u organización). */
 export const aliados = pgTable("aliados", {
@@ -271,7 +335,7 @@ export const aliados = pgTable("aliados", {
   canalPreferido: text("canal_preferido").default("whatsapp"), // whatsapp | instagram_dm | email
   notas: text("notas"),
   ...timestamps,
-});
+}).enableRLS();
 
 export const personaRoles = pgTable(
   "persona_roles",
@@ -283,7 +347,7 @@ export const personaRoles = pgTable(
     ...timestamps,
   },
   (t) => [primaryKey({ columns: [t.personaId, t.rol] })],
-);
+).enableRLS();
 
 /** Perfil de hogar temporal (1:1 con persona). */
 export const hogaresTemporales = pgTable("hogares_temporales", {
@@ -304,7 +368,7 @@ export const hogaresTemporales = pgTable("hogares_temporales", {
   pautasEnviadasAt: timestamp("pautas_enviadas_at", { withTimezone: true }),
   notasInternas: text("notas_internas"),
   ...timestamps,
-});
+}).enableRLS();
 
 export const disponibilidades = pgTable(
   "disponibilidades",
@@ -318,7 +382,7 @@ export const disponibilidades = pgTable(
     ...timestamps,
   },
   (t) => [index("disponibilidades_persona_idx").on(t.personaId, t.desde)],
-);
+).enableRLS();
 
 // ─── Animales ───────────────────────────────────────────────────────────────
 
@@ -349,7 +413,7 @@ export const animales = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("animales_slug_uq").on(t.slug), index("animales_estado_idx").on(t.estado)],
-);
+).enableRLS();
 
 export const animalEventos = pgTable(
   "animal_eventos",
@@ -365,7 +429,7 @@ export const animalEventos = pgTable(
     ...timestamps,
   },
   (t) => [index("animal_eventos_animal_idx").on(t.animalId, t.fecha)],
-);
+).enableRLS();
 
 /** Dónde estuvo el animal y cuándo. Una estancia abierta = hasta IS NULL. */
 export const estancias = pgTable(
@@ -381,7 +445,7 @@ export const estancias = pgTable(
     ...timestamps,
   },
   (t) => [index("estancias_animal_idx").on(t.animalId, t.desde)],
-);
+).enableRLS();
 
 export const medios = pgTable(
   "medios",
@@ -398,7 +462,7 @@ export const medios = pgTable(
     ...timestamps,
   },
   (t) => [index("medios_animal_idx").on(t.animalId, t.orden)],
-);
+).enableRLS();
 
 // ─── Coordinación ───────────────────────────────────────────────────────────
 
@@ -411,7 +475,7 @@ export const pedidosHogar = pgTable("pedidos_hogar", {
   estado: estadoPedidoHogar("estado").notNull().default("abierto"),
   asignadoA: uuid("asignado_a").references(() => personas.id),
   ...timestamps,
-});
+}).enableRLS();
 
 export const respuestasPedido = pgTable(
   "respuestas_pedido",
@@ -424,7 +488,7 @@ export const respuestasPedido = pgTable(
     ...timestamps,
   },
   (t) => [primaryKey({ columns: [t.pedidoId, t.personaId] })],
-);
+).enableRLS();
 
 export const traslados = pgTable("traslados", {
   id: id(),
@@ -436,17 +500,27 @@ export const traslados = pgTable("traslados", {
   estado: estadoTraslado("estado").notNull().default("pendiente"),
   nota: text("nota"), // el costo del traslado va en gastos (traslado_id)
   ...timestamps,
-});
+}).enableRLS();
 
-export const solicitudesAdopcion = pgTable("solicitudes_adopcion", {
-  id: id(),
-  animalId: uuid("animal_id").notNull().references(() => animales.id),
-  personaId: uuid("persona_id").notNull().references(() => personas.id),
-  estado: estadoAdopcion("estado").notNull().default("recibida"),
-  respuestas: jsonb("respuestas"), // formulario de adopción
-  notasInternas: text("notas_internas"),
-  ...timestamps,
-});
+export const solicitudesAdopcion = pgTable(
+  "solicitudes_adopcion",
+  {
+    id: id(),
+    animalId: uuid("animal_id").notNull().references(() => animales.id),
+    personaId: uuid("persona_id").notNull().references(() => personas.id),
+    estado: estadoAdopcion("estado").notNull().default("recibida"),
+    respuestas: jsonb("respuestas"), // formulario de adopción
+    notasInternas: text("notas_internas"),
+    /** Quién del equipo lleva esta solicitud. */
+    asignadaA: uuid("asignada_a").references(() => usuarios.id),
+    /** Por qué se rechazó o se devolvió. */
+    motivoCierre: text("motivo_cierre"),
+    /** Cuándo se entregó el animal: los seguimientos se cuentan desde aquí. */
+    concretadaAt: timestamp("concretada_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("solicitudes_adopcion_estado_idx").on(t.estado, t.createdAt)],
+).enableRLS();
 
 // ─── Dinero ─────────────────────────────────────────────────────────────────
 
@@ -466,7 +540,7 @@ export const campanas = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("campanas_slug_uq").on(t.slug)],
-);
+).enableRLS();
 
 export const rifas = pgTable("rifas", {
   campanaId: uuid("campana_id")
@@ -480,7 +554,7 @@ export const rifas = pgTable("rifas", {
   numeroGanador: integer("numero_ganador"),
   evidenciaUrl: text("evidencia_url"),
   ...timestamps,
-});
+}).enableRLS();
 
 export const boletos = pgTable(
   "boletos",
@@ -495,7 +569,7 @@ export const boletos = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("boletos_rifa_numero_uq").on(t.rifaId, t.numero)],
-);
+).enableRLS();
 
 /** Token de Payphone (mismo patrón que deley). Token cifrado en la app. */
 export const tarjetas = pgTable("tarjetas", {
@@ -510,7 +584,7 @@ export const tarjetas = pgTable("tarjetas", {
   vencimiento: text("vencimiento"), // MM/AA
   activa: boolean("activa").notNull().default(true),
   ...timestamps,
-});
+}).enableRLS();
 
 /** Padrinazgo mensual. */
 export const suscripciones = pgTable(
@@ -532,7 +606,7 @@ export const suscripciones = pgTable(
     ...timestamps,
   },
   (t) => [index("suscripciones_proximo_cobro_idx").on(t.estado, t.proximoCobro)],
-);
+).enableRLS();
 
 /** Cada ingreso: Payphone, transferencia o efectivo. */
 export const pagos = pgTable(
@@ -566,6 +640,9 @@ export const pagos = pgTable(
     utmCampaign: text("utm_campaign"),
     reciboEnviadoAt: timestamp("recibo_enviado_at", { withTimezone: true }),
     aprobadoAt: timestamp("aprobado_at", { withTimezone: true }),
+    nota: text("nota"),
+    /** Quién lo registró a mano (transferencia, efectivo); null = la web o la pasarela. */
+    registradoPor: uuid("registrado_por").references(() => usuarios.id),
     ...timestamps,
   },
   (t) => [
@@ -573,7 +650,7 @@ export const pagos = pgTable(
     index("pagos_campana_idx").on(t.campanaId, t.estado),
     index("pagos_animal_idx").on(t.animalId, t.estado),
   ],
-);
+).enableRLS();
 
 /**
  * Reembolso a una persona (hogar temporal, voluntaria, transportista) que pagó
@@ -593,7 +670,7 @@ export const reembolsos = pgTable(
     ...timestamps,
   },
   (t) => [index("reembolsos_persona_idx").on(t.personaId, t.fecha)],
-);
+).enableRLS();
 
 /**
  * Cada egreso, para rendir cuentas por animal y campaña.
@@ -616,6 +693,9 @@ export const gastos = pgTable(
     // Quién vendió y quién pagó
     proveedorId: uuid("proveedor_id").references(() => personas.id),
     pagadoPor: uuid("pagado_por").references(() => personas.id), // null = la fundación
+    metodo: metodoPago("metodo"),
+    /** El costo previsto que este gasto cubre, si lo había. */
+    costoPrevistoId: uuid("costo_previsto_id").references(() => costosPrevistos.id),
     estadoReembolso: estadoReembolso("estado_reembolso").notNull().default("no_aplica"),
     reembolsoId: uuid("reembolso_id").references(() => reembolsos.id),
     comprobanteMedioId: uuid("comprobante_medio_id").references(() => medios.id),
@@ -626,8 +706,56 @@ export const gastos = pgTable(
     index("gastos_animal_idx").on(t.animalId),
     index("gastos_campana_idx").on(t.campanaId),
     index("gastos_reembolso_idx").on(t.pagadoPor, t.estadoReembolso),
+    index("gastos_fecha_idx").on(t.fecha),
   ],
-);
+).enableRLS();
+/**
+ * Lo que se sabe que va a costar: la comida mensual de un animal, una cirugía
+ * pendiente, el hosting. Es la base del costo mensual comprometido, del punto
+ * de equilibrio y del orden de prioridad. Sin animal = costo general.
+ * Cuando se paga, el gasto apunta aquí (gastos.costo_previsto_id).
+ */
+export const costosPrevistos = pgTable(
+  "costos_previstos",
+  {
+    id: id(),
+    animalId: uuid("animal_id").references(() => animales.id),
+    campanaId: uuid("campana_id").references(() => campanas.id),
+    categoria: categoriaGasto("categoria").notNull(),
+    descripcion: text("descripcion").notNull(),
+    montoCentavos: integer("monto_centavos").notNull(),
+    recurrencia: recurrenciaCosto("recurrencia").notNull(),
+    prioridad: prioridad("prioridad").notNull().default("normal"),
+    estado: estadoCostoPrevisto("estado").notNull().default("pendiente"),
+    /** Mensual: desde cuándo corre. Única: cuándo hace falta (fecha límite). */
+    fecha: date("fecha"),
+    /** Mensual: hasta cuándo (null = sigue). */
+    hasta: date("hasta"),
+    notas: text("notas"),
+    registradoPor: uuid("registrado_por").references(() => usuarios.id),
+    ...timestamps,
+  },
+  (t) => [
+    index("costos_previstos_estado_idx").on(t.estado, t.recurrencia),
+    index("costos_previstos_animal_idx").on(t.animalId),
+  ],
+).enableRLS();
+
+/** Objetivos de la fundación: cuántos animales, cuánto ingreso recurrente, cuántos meses de reserva. */
+export const metas = pgTable("metas", {
+  id: id(),
+  titulo: text("titulo").notNull(),
+  metrica: metricaMeta("metrica").notNull(),
+  /** Unidad según metrica_meta (centavos, animales, %, meses). */
+  objetivo: integer("objetivo").notNull(),
+  desde: date("desde").notNull(),
+  hasta: date("hasta").notNull(),
+  activa: boolean("activa").notNull().default(true),
+  notas: text("notas"),
+  registradoPor: uuid("registrado_por").references(() => usuarios.id),
+  ...timestamps,
+}).enableRLS();
+
 // ─── Contenido ──────────────────────────────────────────────────────────────
 
 export const publicaciones = pgTable(
@@ -651,7 +779,7 @@ export const publicaciones = pgTable(
     ...timestamps,
   },
   (t) => [index("publicaciones_estado_idx").on(t.estado, t.programadaPara)],
-);
+).enableRLS();
 
 export const publicacionMedios = pgTable(
   "publicacion_medios",
@@ -663,7 +791,7 @@ export const publicacionMedios = pgTable(
     orden: integer("orden").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.publicacionId, t.medioId] })],
-);
+).enableRLS();
 
 export const enlaces = pgTable(
   "enlaces",
@@ -681,7 +809,7 @@ export const enlaces = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("enlaces_codigo_uq").on(t.codigo)],
-);
+).enableRLS();
 
 /**
  * Pedidos de apoyo en ambas direcciones: la fundación pide a un aliado que
@@ -707,7 +835,7 @@ export const solicitudesApoyo = pgTable(
     ...timestamps,
   },
   (t) => [index("solicitudes_apoyo_aliado_idx").on(t.aliadoId, t.createdAt)],
-);
+).enableRLS();
 
 // ─── WhatsApp ───────────────────────────────────────────────────────────────
 
@@ -723,7 +851,7 @@ export const plantillasWhatsapp = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("plantillas_nombre_idioma_uq").on(t.nombre, t.idioma)],
-);
+).enableRLS();
 
 export const conversaciones = pgTable(
   "conversaciones",
@@ -739,7 +867,7 @@ export const conversaciones = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("conversaciones_wa_id_uq").on(t.waId)],
-);
+).enableRLS();
 
 export const mensajes = pgTable(
   "mensajes",
@@ -763,4 +891,4 @@ export const mensajes = pgTable(
     uniqueIndex("mensajes_wa_message_id_uq").on(t.waMessageId),
     index("mensajes_conversacion_idx").on(t.conversacionId, t.createdAt),
   ],
-);
+).enableRLS();

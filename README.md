@@ -7,10 +7,11 @@ El nombre de la fundación aún no está decidido; este repositorio se renombrar
 
 | Carpeta | Contenido |
 | --- | --- |
-| `apps/web` | Next.js: sitio público (inicio, adopta, dona en ES/EN, FAQs, contacto, formularios). Panel interno en `/panel`, por crear. Ver `docs/web.md`. |
+| `apps/web` | Next.js: sitio público (inicio, adopta, dona en ES/EN, FAQs, contacto, formularios). Ver `docs/web.md`. |
+| `apps/panel` | Next.js: intranet en su propio subdominio, con usuarios, roles, auditoría, finanzas y un servidor MCP para agentes de IA. Ver `docs/intranet.md`, `docs/finanzas.md` y `docs/agentes.md`. |
 | `packages/db` | Esquema de datos en Drizzle (`src/schema.ts`). |
-| `supabase/migrations` | SQL generado desde el esquema (`0000_init.sql`, 32 tablas). |
-| `docs` | Plan, modelo de datos y decisiones. |
+| `supabase/migrations` | SQL generado desde el esquema (32 tablas, RLS activado). `supabase/seed.sql`: datos de prueba. |
+| `docs` | Plan, modelo de datos, intranet y evaluación de Varys. |
 
 ## Plan
 
@@ -28,6 +29,7 @@ Fases:
 
 ```bash
 npm install
+npm run dev:panel                                   # intranet en :3001 (ver docs/intranet.md)
 npm run typecheck                                   # valida el esquema
 DATABASE_URL=... npm -w @fundacion/db run generate  # nueva migración tras cambiar schema.ts
 ```

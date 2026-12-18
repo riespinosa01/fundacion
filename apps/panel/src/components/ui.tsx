@@ -58,10 +58,10 @@ export function Tarjeta({
   className?: string;
 }) {
   return (
-    <section className={`rounded-xl border border-border bg-surface ${className}`}>
+    <section className={`min-w-0 rounded-xl border border-border bg-surface ${className}`}>
       {(titulo || acciones) && (
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
-          {titulo && <h2 className="text-base font-semibold">{titulo}</h2>}
+          {titulo && <h2 className="min-w-0 text-base font-semibold">{titulo}</h2>}
           {acciones}
         </div>
       )}

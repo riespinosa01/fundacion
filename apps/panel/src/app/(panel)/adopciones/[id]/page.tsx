@@ -115,7 +115,7 @@ export default async function FichaSolicitud({ params }: Props) {
       />
 
       <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           {sol.estado === "concretada" && seg && (
             <Tarjeta titulo="Seguimientos después de la entrega">
               <p className="mb-3 text-sm text-muted">Entregado el {fecha(sol.concretadaAt)}.</p>
@@ -209,7 +209,7 @@ export default async function FichaSolicitud({ params }: Props) {
           </Tarjeta>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           {editar && siguientes.length > 0 && (
             <Tarjeta titulo="Siguiente paso">
               <Formulario accion={cambiarEstadoSolicitud} boton="Actualizar" className="space-y-3">

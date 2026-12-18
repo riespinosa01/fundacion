@@ -117,7 +117,7 @@ export default async function FichaPersona({ params }: Props) {
       />
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <Tarjeta titulo="Roles">
             {roles.length === 0 ? (
               <p className="text-sm text-muted">Sin roles activos.</p>
@@ -175,7 +175,7 @@ export default async function FichaPersona({ params }: Props) {
           )}
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           {animalesEnCasa && animalesEnCasa.length > 0 && (
             <Tarjeta titulo="Animales en su casa">
               <ul className="divide-y divide-border">

@@ -71,3 +71,11 @@ textarea {
     animation: none !important;
   }
 }
+
+/* Listas que se desplazan a lo ancho (pestañas): sin barra visible. */
+@utility sin-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

@@ -57,7 +57,7 @@ export function Formulario({
         </p>
       )}
       {estado?.ok && (
-        <p role="status" className="rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok">
+        <p role="status" className="rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok [overflow-wrap:anywhere]">
           {estado.ok}
         </p>
       )}

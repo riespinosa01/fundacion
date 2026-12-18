@@ -14,11 +14,30 @@ Back office de la fundación en un subdominio propio (p. ej. `panel.<dominio>`).
 | --- | --- | --- |
 | Inicio | Animales por estado, pedidos de hogar abiertos, solicitudes de adopción, traslados de la semana, dinero pendiente | según rol |
 | Animales | Lista con filtros, ficha, crear y editar, cambiar estado, mover a un hogar temporal u otro lugar, registrar eventos (veterinaria, vacunas…), publicar en la web | `animales:ver` / `animales:editar` |
+| Adopciones | Embudo por estado (recibida → en revisión → entrevista → visita → aprobada), solicitudes cerradas, registrar a mano las que llegan por WhatsApp o redes, ficha con respuestas del formulario, responsable, notas e historial. Aprobar reserva al animal; concretar lo marca adoptado, cierra su estancia y cancela sus costos mensuales; devolver lo deja otra vez a cargo. Seguimientos a los 3, 15, 30 y 90 días de la entrega | `adopciones:ver` / `adopciones:editar` |
 | Personas | Lista por rol, ficha (roles, contacto, hogar temporal, animales en su casa, adopciones, donaciones, reembolsos), crear y editar | `personas:ver` / `personas:editar` / `personas:contacto` |
-| Usuarios | Dar acceso por correo, asignar roles, desactivar | `usuarios:administrar` |
-| Auditoría | Últimos 200 cambios: quién, qué y cuándo | `auditoria:ver` |
+| Finanzas | Resumen (disponible, costo mensual, ingreso recurrente, punto de equilibrio, reserva, capacidad para más animales), prioridad de financiamiento por animal, libro de movimientos con autor de cada registro, costos previstos y metas. Ver `docs/finanzas.md` | `dinero:ver` / `dinero:editar` |
+| Usuarios | Dar acceso por correo, asignar roles, desactivar; crear agentes de IA y sus claves de MCP | `usuarios:administrar` |
+| Auditoría | Últimos 200 cambios: quién (persona o agente), qué y cuándo | `auditoria:ver` |
 
-Próximas secciones, en este orden: adopciones (embudo), hogares y traslados (pedidos de hogar), donaciones y gastos (registrar transferencias y reembolsos), WhatsApp (fase 3, ver `docs/evaluacion-varys.md`) y publicaciones.
+La ficha de cada animal muestra además sus costos previstos, padrinos, lo gastado, lo donado para él y cuánto falta cubrir.
+
+Próximas secciones, en este orden: hogares y traslados (pedidos de hogar), reembolsos, WhatsApp (fase 3, ver `docs/evaluacion-varys.md`) y publicaciones.
+
+## Móvil
+
+El panel se usa sobre todo desde el teléfono. En pantallas angostas el menú es una barra inferior (Inicio, Animales, Adopciones, Personas y "Más" con el resto, la cuenta y Salir), las pestañas se desplazan a lo ancho y ninguna página se desborda. Al tocar una página nueva hay que revisarla a 375 px de ancho.
+
+## Agentes de IA (MCP)
+
+Gran parte de la operación la van a llevar agentes. Se conectan al endpoint MCP del panel (`/api/mcp`) con una clave por agente y usan las mismas reglas, permisos y auditoría que las personas. Ver `docs/agentes.md`.
+
+## Arquitectura del código
+
+- `src/lib/dominio/`: las reglas del negocio (adopciones, animales, finanzas, personas). Cada función recibe un actor (persona o agente), valida con un esquema zod, comprueba el permiso y deja auditoría.
+- `src/app/**/acciones.ts`: acciones del servidor del panel; solo leen el formulario y llaman al dominio.
+- `src/lib/mcp/herramientas.ts`: las herramientas MCP; también llaman al dominio. Los esquemas zod del dominio son su `inputSchema`.
+- Así, una regla nueva se escribe una vez y vale para el panel y para los agentes.
 
 ## Usuarios, roles y permisos
 
@@ -28,6 +47,7 @@ Próximas secciones, en este orden: adopciones (embudo), hogares y traslados (pe
 - Cada página y cada acción del servidor comprueba el permiso; el menú solo esconde lo que no corresponde.
 - Siempre queda al menos un admin activo, y nadie puede quitarse a sí mismo la administración.
 - Cada cambio queda en `auditoria` con el antes y el después.
+- Los agentes de IA son usuarios de tipo `agente`: nunca entran por el login, solo por MCP con su clave, y no pueden tener el rol de administración.
 
 ## Inicio de sesión
 

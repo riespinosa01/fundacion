@@ -1,6 +1,11 @@
 /**
  * English copy: only the donation-related pages (Ad Grants landing pages for US donors).
- * TODO-CONTENIDO: draft for approval. Bracketed text is missing information.
+ * TODO-CONTENIDO: draft for approval (first SEO/AEO copy pass, Dec 2026). Bracketed text is
+ * information only the organization can provide. Claims to confirm: what each amount covers,
+ * and the ~$25 cost of a vet visit in Quito.
+ *
+ * Audience: US donors arriving from search or Google Ad Grants. Lead with "Ecuador" and
+ * "dog/cat rescue" (what they search for), answer cost/safety/tax questions up front.
  *
  * Legal note: donations to an Ecuadorian organization are NOT tax-deductible in the US.
  * Do not claim deductibility until a fiscal sponsorship agreement is signed (see docs/plan.md, phase 5).
@@ -19,7 +24,7 @@ export const en = {
     espanol: "Español",
   },
   footer: {
-    resumen: `We rescue, heal and rehome dogs and cats in ${site.ciudad}, Ecuador. [Short mission sentence.]`,
+    resumen: `${site.nombre} is a nonprofit that rescues, treats and rehomes abandoned dogs and cats in ${site.ciudad}, Ecuador.`,
     fundacion: "Organization",
     nosotros: "About us",
     dona: "Donate",
@@ -32,13 +37,12 @@ export const en = {
   banner: "Placeholder content: all text and images on this site are pending approval.",
 
   inicio: {
-    metaTitulo: `${site.nombre} | Help rescue dogs and cats in ${site.ciudad}, Ecuador`,
-    metaDescripcion: `Sponsor a rescued dog or cat in ${site.ciudad}, Ecuador. Your monthly gift pays for vet care, food and spay/neuter surgeries.`,
+    metaTitulo: `Dog and cat rescue in ${site.ciudad}, Ecuador | ${site.nombre}`,
+    metaDescripcion: `Sponsor a rescued dog or cat in ${site.ciudad}, Ecuador, from $${site.montosMensuales[0]} a month. Your gift pays for vet care, food and spay/neuter surgeries. Cancel anytime.`,
     eyebrow: `Animal rescue in ${site.ciudad}, Ecuador`,
-    titulo: "Sponsor a rescue dog or cat in Ecuador",
-    bajada:
-      "[We are a small, volunteer-led rescue in Quito. We take dogs and cats off the street, give them veterinary care and find them responsible homes.]",
-    cta: "Become a monthly sponsor",
+    titulo: `Sponsor a rescued dog or cat in ${site.ciudad}, Ecuador`,
+    bajada: `${site.nombre} is a small nonprofit rescue in ${site.ciudad}. We take abandoned dogs and cats off the street, get them vet care and find them loving homes. A monthly gift keeps that work going.`,
+    cta: `Sponsor a rescue from $${site.montosMensuales[0]}/month`,
     ctaSecundario: "About us",
     cifrasTitulo: "Our work in numbers",
     cifras: [
@@ -46,41 +50,46 @@ export const en = {
       { valor: "[000]", etiqueta: "adoptions" },
       { valor: "[00]", etiqueta: "active foster homes" },
     ],
-    porQueTitulo: "Why your gift goes far here",
+    porQueTitulo: "Why does your gift go further in Ecuador?",
     porQue: [
-      { titulo: "[Lower costs]", texto: "[A full vet check-up in Quito costs about $25. Your dollars go further.]" },
-      { titulo: "[Full transparency]", texto: "[We publish every expense per animal and per campaign.]" },
-      { titulo: "[Cancel anytime]", texto: "[Monthly gifts can be canceled at any time with one email.]" },
+      { titulo: "Lower costs", texto: "A vet visit with basic lab work costs about $25 in Quito, so every dollar pays for more care than it would in the US." },
+      { titulo: "Full transparency", texto: "We record every expense per animal and per campaign, and publish the reports." },
+      { titulo: "Cancel anytime", texto: "No minimum commitment. Cancel a monthly gift with one email or WhatsApp message." },
     ],
-    ctaFinalTitulo: "$10 a month feeds and vaccinates a rescue",
+    ctaFinalTitulo: "$10 a month vaccinates and deworms a rescued puppy",
     ctaFinalBoton: "Donate monthly",
   },
 
   nosotros: {
-    metaTitulo: `About us | ${site.nombre}`,
-    metaDescripcion: `Who we are and how we work. ${site.nombre} rescues dogs and cats in ${site.ciudad}, Ecuador.`,
+    metaTitulo: `About us: animal rescue in ${site.ciudad}, Ecuador | ${site.nombre}`,
+    metaDescripcion: `Meet ${site.nombre}, a nonprofit rescuing dogs and cats in ${site.ciudad}, Ecuador, since ${site.fundadaEn}: how we work, our team and our legal status.`,
     titulo: "About us",
+    bajada: `${site.nombre} is a nonprofit that rescues, treats and rehomes abandoned dogs and cats in ${site.ciudad}, Ecuador, since ${site.fundadaEn}.`,
     cuerpo: [
       { h: "Our story", p: "[How and why the organization started.]" },
-      { h: "Mission", p: "[Mission in one or two sentences.]" },
-      { h: "How we work", p: "[Rescue, vet care, foster homes, responsible adoption and follow-up.]" },
+      { h: "Mission", p: `[Draft:] That no rescued dog or cat in ${site.ciudad} goes without vet care or the chance of a responsible family.` },
+      {
+        h: "How do we work?",
+        p: "We rescue animals from the street or from abuse, take them to the vet and spay or neuter them. While they recover they live in foster homes. When they are ready, we find them a family through a responsible adoption process and follow up afterwards.",
+      },
       { h: "Team", p: "[Team members and founding partners.]" },
       { h: "Legal status", p: "[Registration with the Ecuadorian government in progress. US tax-deductible giving is not available yet.]" },
     ],
   },
 
   dona: {
-    metaTitulo: `Donate to rescue dogs and cats in Ecuador | ${site.nombre}`,
-    metaDescripcion: `Give once or monthly to ${site.nombre}. Your donation pays for vet care, food and spay/neuter surgeries for rescued animals in ${site.ciudad}, Ecuador.`,
-    titulo: "Donate or sponsor a rescue",
+    metaTitulo: `Donate to dog and cat rescue in Ecuador | ${site.nombre}`,
+    metaDescripcion: `Give once or monthly to rescued dogs and cats in ${site.ciudad}, Ecuador. Your gift pays for vet care, food and spay/neuter surgeries. Secure, in US dollars.`,
+    titulo: "Donate to rescued dogs and cats in Ecuador",
     bajada:
-      "[Your gift pays for vet care, food and spay/neuter surgeries. A monthly gift lets us plan ahead and say yes to more rescues.]",
-    impactoTitulo: "What your gift covers",
+      "Your gift pays for vet care, food and spay/neuter surgeries. A monthly gift lets us plan ahead and say yes to more rescues.",
+    confianza: ["Secure payment by Payphone", "Charged in US dollars", "Cancel monthly gifts anytime"],
+    impactoTitulo: "What does your gift cover?",
     impacto: [
-      { monto: "$5", texto: "[One week of food for a rescue.]" },
-      { monto: "$10", texto: "[Vaccines and deworming for a puppy.]" },
-      { monto: "$25", texto: "[A vet visit with basic lab work.]" },
-      { monto: "$50", texto: "[A complete spay or neuter surgery.]" },
+      { monto: "$5", texto: "One week of food for a rescue." },
+      { monto: "$10", texto: "Vaccines and deworming for a puppy." },
+      { monto: "$25", texto: "A vet visit with basic lab work." },
+      { monto: "$50", texto: "A complete spay or neuter surgery." },
     ],
     aviso:
       "Donations are processed in US dollars by Payphone, a payment processor in Ecuador. They are not tax-deductible in the United States.",
@@ -105,7 +114,11 @@ export const en = {
       },
       {
         pregunta: "What is my donation used for?",
-        respuesta: "[Vet care, medicine, food, spay/neuter surgeries and transport. We publish expenses per animal and per campaign.]",
+        respuesta: "Vet care, medicine, food, spay/neuter surgeries and transport for rescued animals in Quito. We record every expense per animal and per campaign and publish the reports.",
+      },
+      {
+        pregunta: "Can I sponsor a specific animal?",
+        respuesta: "Yes. Each animal's profile on our Spanish-language adoption page has a sponsor button. You can also give to the organization in general, and we direct your gift where it is needed most.",
       },
     ],
   },
@@ -118,6 +131,9 @@ export const en = {
     otroMonto: "Other amount",
     apadrinando: (n: string) => `You are sponsoring ${n}`,
     quitarAnimal: "Give to the organization instead",
+    paso: (n: number, total: number) => `Step ${n} of ${total}`,
+    tusDatos: "Your details",
+    cambiar: "Change",
     nombre: "Full name",
     email: "Email",
     whatsapp: "Phone / WhatsApp (optional)",
@@ -130,6 +146,7 @@ export const en = {
     consentimientoRecurrente:
       "I authorize a monthly charge of this amount to my card, stored securely by Payphone. I can cancel anytime by emailing",
     continuar: "Continue",
+    donar: (resumen: string) => `Give ${resumen}`,
     procesando: "Processing…",
     pagarCon: "Pay securely with Payphone",
     resumen: (monto: string, mensual: boolean) => (mensual ? `${monto} per month` : `${monto} one time`),
@@ -162,7 +179,8 @@ export const en = {
   gracias: {
     metaTitulo: "Thank you for your donation",
     titulo: "Thank you for joining us!",
-    texto: "[Thank-you message. Explain what happens next: email receipt, rescue updates, how to cancel.]",
+    texto:
+      "You'll get an email with a summary of your gift, and we'll share how the rescues you support are doing. If you give monthly, you can cancel anytime by email or WhatsApp.",
     compartir: "Tell a friend",
     volver: "Back to home",
   } satisfies Dict["gracias"],

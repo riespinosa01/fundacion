@@ -21,8 +21,8 @@ export default function Faq() {
         </p>
         <div className="max-w-3xl space-y-12">
           {t.grupos.map((g) => (
-            <section key={g.titulo} aria-labelledby={`g-${g.titulo}`}>
-              <h2 id={`g-${g.titulo}`} className="mb-5 text-2xl font-semibold">{g.titulo}</h2>
+            <section key={g.id} aria-labelledby={`g-${g.id}`}>
+              <h2 id={`g-${g.id}`} className="mb-5 text-2xl font-semibold">{g.titulo}</h2>
               <Faqs preguntas={g.preguntas} />
             </section>
           ))}

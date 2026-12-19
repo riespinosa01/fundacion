@@ -74,10 +74,19 @@ export function organizacionJsonLd(lang: Lang) {
     },
     sameAs: Object.values(site.redes),
     knowsLanguage: ["es", "en"],
+    knowsAbout: ["rescate animal", "adopción de perros", "adopción de gatos", "hogares temporales", "esterilización"],
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: lang === "es" ? "atención general" : "customer support",
+      telephone: site.whatsapp,
+      email: site.email,
+      availableLanguage: ["Spanish", "English"],
+      areaServed: site.pais,
+    },
     description:
       lang === "es"
-        ? `Fundación de rescate, rehabilitación y adopción de perros y gatos en ${site.ciudad}, Ecuador.`
-        : `Dog and cat rescue, rehabilitation and adoption nonprofit in ${site.ciudad}, Ecuador.`,
+        ? `Fundación sin fines de lucro que rescata, cura y da en adopción a perros y gatos abandonados en ${site.ciudad}, Ecuador.`
+        : `Nonprofit that rescues, treats and rehomes abandoned dogs and cats in ${site.ciudad}, Ecuador.`,
     potentialAction: {
       "@type": "DonateAction",
       target: absUrl(lang === "es" ? "/dona" : "/en/donate"),

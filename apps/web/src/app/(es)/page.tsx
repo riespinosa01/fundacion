@@ -1,14 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { es } from "@/content/es";
+import { es, faqsDe } from "@/content/es";
 import { rutas } from "@/lib/routes";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, faqJsonLd } from "@/lib/seo";
 import { listarAnimales } from "@/lib/animales";
 import { AnimalCard } from "@/components/animal-card";
-import { ButtonLink, Container, Section } from "@/components/ui";
+import { ButtonLink, Container, Faqs, JsonLd, Section } from "@/components/ui";
 
 const t = es.inicio;
 const r = rutas.es;
+const faqs = faqsDe("fundacion");
 
 export const metadata = buildMetadata({ lang: "es", path: r.inicio, title: t.metaTitulo, description: t.metaDescripcion });
 export const revalidate = 300;
@@ -84,6 +85,15 @@ export default async function Inicio() {
         </div>
       </Section>
 
+      <Section alt labelledBy="faqs-inicio">
+        <div className="flex items-end justify-between gap-4">
+          <h2 id="faqs-inicio" className="text-3xl font-semibold sm:text-4xl">{t.faqsTitulo}</h2>
+          <Link href={r.faqs} className="hidden font-semibold text-primary hover:underline sm:inline">{t.faqsCta} →</Link>
+        </div>
+        <div className="mt-8 max-w-3xl"><Faqs preguntas={faqs} /></div>
+        <Link href={r.faqs} className="mt-6 inline-block font-semibold text-primary hover:underline sm:hidden">{t.faqsCta} →</Link>
+      </Section>
+
       <section className="bg-primary text-on-primary">
         <Container className="flex flex-col items-start gap-6 py-16 md:flex-row md:items-center md:justify-between">
           <div className="max-w-2xl">
@@ -95,6 +105,7 @@ export default async function Inicio() {
           </Link>
         </Container>
       </section>
+      <JsonLd data={faqJsonLd(faqs)} />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { es } from "@/content/es";
+import { es, faqsDe } from "@/content/es";
 import { rutas } from "@/lib/routes";
 import { buildMetadata, faqJsonLd, migasJsonLd } from "@/lib/seo";
 import { DonaPage } from "@/components/dona-page";
@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/ui";
 
 const t = es.dona;
 const r = rutas.es;
-const faqs = es.faqs.grupos.find((g) => g.titulo === "Donaciones")!.preguntas;
+const faqs = faqsDe("donaciones");
 
 export const metadata = buildMetadata({ lang: "es", path: r.dona, title: t.metaTitulo, description: t.metaDescripcion });
 
@@ -17,7 +17,6 @@ export default function Dona({ searchParams }: { searchParams: Promise<{ frecuen
         lang="es"
         searchParams={searchParams}
         textos={t}
-       
         faqs={faqs}
         terminosHref={r.terminos}
         otrasTitulo={t.otrasTitulo}

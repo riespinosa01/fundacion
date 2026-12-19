@@ -25,14 +25,15 @@ ${es.footer.resumen}
 - [Adopta](${absUrl(rutas.es.adopta)}): ${es.adopta.metaDescripcion}
 - [Dona o apadrina](${absUrl(rutas.es.dona)}): ${es.dona.metaDescripcion}
 - [Sé hogar temporal](${absUrl(rutas.es.hogarTemporal)}): ${es.hogar.metaDescripcion}
-- [Preguntas frecuentes](${absUrl(rutas.es.faqs)})
-- [Contacto](${absUrl(rutas.es.contacto)})
-- [Nosotros](${absUrl(rutas.es.nosotros)})
+- [Voluntariado](${absUrl(rutas.es.voluntariado)}): ${es.voluntariado.metaDescripcion}
+- [Preguntas frecuentes](${absUrl(rutas.es.faqs)}): ${es.faqs.metaDescripcion}
+- [Contacto](${absUrl(rutas.es.contacto)}): ${es.contacto.metaDescripcion}
+- [Quiénes somos](${absUrl(rutas.es.nosotros)}): ${es.nosotros.metaDescripcion}
 
 ## English
 
 - [Donate](${absUrl(rutas.en.dona)}): ${en.dona.metaDescripcion}
-- [About us](${absUrl(rutas.en.nosotros)})
+- [About us](${absUrl(rutas.en.nosotros)}): ${en.nosotros.metaDescripcion}
 
 ## Preguntas frecuentes
 

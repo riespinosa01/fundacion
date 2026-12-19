@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["-w", "@fundacion/panel", "run", "dev"],
       "port": 3001
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["-w", "@fundacion/web", "run", "dev"],
+      "port": 3000
     }
   ]
 }

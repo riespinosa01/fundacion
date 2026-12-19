@@ -1,28 +1,44 @@
-import { es } from "@/content/es";
+import { es, faqsDe } from "@/content/es";
 import { rutas } from "@/lib/routes";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, faqJsonLd, migasJsonLd } from "@/lib/seo";
 import { Formulario } from "@/components/formularios";
-import { Container, PageHeader } from "@/components/ui";
+import { FaqSection, FormCard, FormEncabezado, FormLayout, JsonLd } from "@/components/ui";
 
 const t = es.hogar;
-export const metadata = buildMetadata({ lang: "es", path: rutas.es.hogarTemporal, title: t.metaTitulo, description: t.metaDescripcion });
+const r = rutas.es;
+const faqs = faqsDe("hogar");
+export const metadata = buildMetadata({ lang: "es", path: r.hogarTemporal, title: t.metaTitulo, description: t.metaDescripcion });
 
 export default function HogarTemporal() {
   return (
     <>
-      <PageHeader titulo={t.titulo} bajada={t.bajada} />
-      <Container className="grid gap-12 pb-16 lg:grid-cols-[1fr_1.3fr]">
-        <div>
-          <h2 className="text-2xl font-semibold">{t.queTitulo}</h2>
-          <ul className="mt-5 space-y-3">
-            {t.que.map((q) => <li key={q} className="rounded-brand-sm bg-surface p-4 text-muted">{q}</li>)}
+      <FormLayout
+        encabezado={<FormEncabezado titulo={t.titulo} bajada={t.bajada} />}
+        formulario={
+          <FormCard id="formulario" titulo={t.formTitulo} bajada={t.formBajada}>
+            <Formulario tipo="hogar_temporal" />
+          </FormCard>
+        }
+      >
+        <section aria-labelledby="que">
+          <h2 id="que" className="text-2xl font-semibold">{t.queTitulo}</h2>
+          <ul className="mt-5 space-y-2">
+            {t.que.map((q) => (
+              <li key={q} className="flex gap-3 rounded-brand-sm bg-surface p-4 text-muted">
+                <span aria-hidden className="font-semibold text-accent">✓</span>
+                {q}
+              </li>
+            ))}
           </ul>
-        </div>
-        <div className="rounded-brand border border-border bg-surface p-6 sm:p-8">
-          <h2 className="mb-6 text-2xl font-semibold">{t.formTitulo}</h2>
-          <Formulario tipo="hogar_temporal" />
-        </div>
-      </Container>
+        </section>
+      </FormLayout>
+      <FaqSection alt id="faqs-hogar" titulo={t.faqsTitulo} preguntas={faqs} />
+      <JsonLd
+        data={[
+          faqJsonLd(faqs),
+          migasJsonLd([{ nombre: es.nav.inicio, path: r.inicio }, { nombre: es.footer.hogarTemporal, path: r.hogarTemporal }]),
+        ]}
+      />
     </>
   );
 }

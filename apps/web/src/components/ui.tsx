@@ -94,3 +94,78 @@ export function ProseBlocks({ bloques }: { bloques: readonly { h: string; p: str
     </div>
   );
 }
+
+/**
+ * Página con formulario: el formulario va en el primer pantallazo.
+ * - Móvil: encabezado corto → formulario → contenido de apoyo.
+ * - Escritorio: encabezado y contenido a la izquierda, formulario a la derecha desde arriba,
+ *   fijo al hacer scroll solo si cabe entero en la pantalla (.fijo-si-cabe).
+ */
+export function FormLayout({
+  encabezado,
+  formulario,
+  children,
+}: {
+  encabezado: ReactNode;
+  formulario: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <Container className="grid items-start gap-8 pt-6 pb-16 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-x-14 lg:gap-y-10 lg:pt-12">
+      <div className="lg:col-start-1">{encabezado}</div>
+      <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 fijo-si-cabe">{formulario}</div>
+      {children && <div className="lg:col-start-1">{children}</div>}
+    </Container>
+  );
+}
+
+export function FormEncabezado({
+  eyebrow,
+  titulo,
+  bajada,
+  confianza,
+}: {
+  eyebrow?: string;
+  titulo: string;
+  bajada?: string;
+  confianza?: readonly string[];
+}) {
+  return (
+    <header>
+      {eyebrow && <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">{eyebrow}</p>}
+      <h1 className="text-3xl font-semibold leading-tight sm:text-5xl">{titulo}</h1>
+      {bajada && <p className="mt-3 max-w-2xl text-base text-muted sm:mt-5 sm:text-lg">{bajada}</p>}
+      {confianza && (
+        <ul className="mt-4 hidden flex-wrap gap-x-5 gap-y-2 text-sm font-medium sm:flex">
+          {confianza.map((c) => (
+            <li key={c} className="flex items-center gap-1.5">
+              <span aria-hidden className="text-accent">✓</span>
+              {c}
+            </li>
+          ))}
+        </ul>
+      )}
+    </header>
+  );
+}
+
+/** Tarjeta que envuelve un formulario. */
+export function FormCard({ id, titulo, bajada, children }: { id?: string; titulo?: string; bajada?: string; children: ReactNode }) {
+  return (
+    <div id={id} className="rounded-brand border border-border bg-surface p-5 shadow-sm sm:p-7">
+      {titulo && <h2 className="text-2xl font-semibold">{titulo}</h2>}
+      {bajada && <p className="mt-1 text-sm text-muted">{bajada}</p>}
+      <div className={titulo || bajada ? "mt-5" : ""}>{children}</div>
+    </div>
+  );
+}
+
+/** Sección de preguntas frecuentes visible (requisito para su JSON-LD FAQPage). */
+export function FaqSection({ id, titulo, preguntas, alt = false }: { id: string; titulo: string; preguntas: { pregunta: string; respuesta: string }[]; alt?: boolean }) {
+  return (
+    <Section alt={alt} labelledBy={id}>
+      <h2 id={id} className="mb-8 text-3xl font-semibold">{titulo}</h2>
+      <div className="max-w-3xl"><Faqs preguntas={preguntas} /></div>
+    </Section>
+  );
+}

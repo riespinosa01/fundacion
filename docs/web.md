@@ -57,10 +57,20 @@ Mismo patrón que deley (ver su `BILLING.md` §2 y §15):
 - HTML semántico, respuestas directas al inicio de cada sección, fecha de actualización en FAQ, NAP idéntico en footer, contacto y JSON-LD.
 - Páginas estáticas o con ISR (5 min), imágenes con `next/image`, sin JS en navegación.
 - Inglés: sin afirmar deducibilidad en EE. UU.
+- FAQs visibles con su `FAQPage` en inicio, adopta, dona, hogar temporal y voluntariado (se reutilizan desde `es.faqs.grupos` con `faqsDe(id)`).
+- Pautas de redacción al inicio de `src/content/es.ts`: frase de entrada que se entiende sola, palabra clave en título, H1 y primera frase, botones que dicen lo que pasa.
+
+## Formularios y conversión
+
+- Las páginas con formulario usan `FormLayout` (`components/ui.tsx`): en móvil, encabezado corto y el formulario enseguida; en escritorio, el formulario a la derecha desde arriba.
+- La columna del formulario es fija al hacer scroll solo si la pantalla mide al menos 720 px de alto (`.fijo-si-cabe` en `globals.css`); si no, se cortaría el botón de enviar.
+- Donación en dos pasos: monto y frecuencia → datos. Cada paso cabe entero en 375×812 y en 1366×768. Evento `donation_amount` al pasar al paso 2.
+- Todo `[id]` tiene `scroll-margin-top` para que las anclas (`#formulario`, `#solicitud`) no queden bajo el encabezado fijo.
+- Ficha del animal: botón de solicitud junto a los datos y barra fija en móvil (`BarraCta`) que se oculta cuando el formulario está a la vista.
 
 ## Pendiente de contenido (para aprobar)
 
 - Nombre, logo, colores definitivos.
-- Textos de inicio, nosotros, FAQs, legales (revisar con abogado: LOPDP Ecuador).
+- Primera pasada de copy SEO/AEO hecha (dic. 2026). Falta aprobar las afirmaciones listadas al inicio de `src/content/es.ts`, la historia, misión y equipo en nosotros, y los legales (revisar con abogado: LOPDP Ecuador).
 - Cifras reales, fotos reales, cuentas bancarias, WhatsApp, correo, redes, sector.
 - Montos sugeridos y su impacto ($5, $10, $25, $50).

@@ -29,6 +29,13 @@
       "when": 1797610877118,
       "tag": "0003_finanzas_y_agentes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797806708539,
+      "tag": "0004_ficha_medica",
+      "breakpoints": true
     }
   ]
 }

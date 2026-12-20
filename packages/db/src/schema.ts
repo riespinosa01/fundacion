@@ -425,6 +425,9 @@ export const animalEventos = pgTable(
     descripcion: text("descripcion"),
     datos: jsonb("datos"), // p. ej. { estadoAnterior, estadoNuevo } o { vacuna, lote }
     publico: boolean("publico").notNull().default(true), // ¿se muestra en la web?
+    /** Vacunas y desparasitaciones: qué se aplicó ("Triple felina", "Rabia") y cuándo toca el refuerzo. */
+    producto: text("producto"),
+    proximaFecha: date("proxima_fecha"),
     registradoPor: uuid("registrado_por").references(() => usuarios.id),
     ...timestamps,
   },
@@ -445,6 +448,85 @@ export const estancias = pgTable(
     ...timestamps,
   },
   (t) => [index("estancias_animal_idx").on(t.animalId, t.desde)],
+).enableRLS();
+
+// ─── Ficha médica ───────────────────────────────────────────────────────────
+// Datos clínicos internos: nunca se publican en la web. Las vacunas,
+// desparasitaciones y consultas siguen en animal_eventos.
+
+/** Datos clínicos que no cambian a menudo (1:1 con animal). */
+export const fichasMedicas = pgTable("fichas_medicas", {
+  animalId: uuid("animal_id")
+    .primaryKey()
+    .references(() => animales.id, { onDelete: "cascade" }),
+  alergias: text("alergias"),
+  condicionesCronicas: text("condiciones_cronicas"),
+  /** Cómo tratarlo sin riesgo: muerde al manipularlo, necesita bozal o toalla, se esconde... */
+  advertenciasManejo: text("advertencias_manejo"),
+  alimentacion: text("alimentacion"), // dieta especial, alimento renal...
+  veterinarioId: uuid("veterinario_id").references(() => personas.id), // veterinario de referencia
+  notas: text("notas"),
+  ...timestamps,
+}).enableRLS();
+
+/** Medicamentos indicados. Activo = sin terminar y sin `hasta`, o con `hasta` desde hoy en adelante. */
+export const tratamientos = pgTable(
+  "tratamientos",
+  {
+    id: id(),
+    animalId: uuid("animal_id").notNull().references(() => animales.id, { onDelete: "cascade" }),
+    medicamento: text("medicamento").notNull(),
+    dosis: text("dosis"), // "1/2 tableta", "0,5 ml"
+    frecuencia: text("frecuencia"), // "cada 12 horas"
+    via: text("via"), // oral, tópica, inyectable...
+    desde: date("desde").notNull(),
+    hasta: date("hasta"),
+    indicadoPor: text("indicado_por"),
+    notas: text("notas"),
+    /** Se terminó a mano (antes de `hasta` o sin fecha de fin). */
+    terminadoAt: timestamp("terminado_at", { withTimezone: true }),
+    registradoPor: uuid("registrado_por").references(() => usuarios.id),
+    ...timestamps,
+  },
+  (t) => [index("tratamientos_animal_idx").on(t.animalId, t.desde)],
+).enableRLS();
+
+export const pesos = pgTable(
+  "pesos",
+  {
+    id: id(),
+    animalId: uuid("animal_id").notNull().references(() => animales.id, { onDelete: "cascade" }),
+    fecha: date("fecha").notNull(),
+    kg: numeric("kg", { precision: 5, scale: 2 }).notNull(),
+    nota: text("nota"),
+    registradoPor: uuid("registrado_por").references(() => usuarios.id),
+    ...timestamps,
+  },
+  (t) => [index("pesos_animal_idx").on(t.animalId, t.fecha)],
+).enableRLS();
+
+/**
+ * Enlaces de solo lectura a la ficha médica, para un veterinario o un hogar sin
+ * cuenta en el panel. Se guarda solo el SHA-256 del token; el enlace se muestra
+ * una vez al crearlo. Vence en `expira_at` o al revocarlo.
+ */
+export const enlacesFichaMedica = pgTable(
+  "enlaces_ficha_medica",
+  {
+    id: id(),
+    animalId: uuid("animal_id").notNull().references(() => animales.id, { onDelete: "cascade" }),
+    hashSha256: text("hash_sha256").notNull(),
+    destinatario: text("destinatario"), // "Dra. Pérez", "hogar de Ana"
+    /** Muestra nombre y WhatsApp del hogar actual (dato personal: pide personas:contacto). */
+    incluyeContactoHogar: boolean("incluye_contacto_hogar").notNull().default(false),
+    expiraAt: timestamp("expira_at", { withTimezone: true }).notNull(),
+    revocadoAt: timestamp("revocado_at", { withTimezone: true }),
+    accesos: integer("accesos").notNull().default(0),
+    ultimoAccesoAt: timestamp("ultimo_acceso_at", { withTimezone: true }),
+    creadoPor: uuid("creado_por").references(() => usuarios.id),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("enlaces_ficha_medica_hash_uq").on(t.hashSha256), index("enlaces_ficha_medica_animal_idx").on(t.animalId)],
 ).enableRLS();
 
 export const medios = pgTable(

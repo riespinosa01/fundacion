@@ -3,12 +3,14 @@ import { z } from "zod";
 import { schema } from "../db";
 import type { Permiso } from "../permisos";
 import { seguimientosPorVencer } from "../adopciones";
-import { ADOPCION_ABIERTA, EVENTOS_MANUALES, SEGUIMIENTOS_DIAS, SIGUIENTES_ADOPCION } from "../formato";
+import { ADOPCION_ABIERTA, EVENTOS_CON_REFUERZO, EVENTOS_MANUALES, SEGUIMIENTOS_DIAS, SIGUIENTES_ADOPCION } from "../formato";
 import { type Actor, exigir, hoyQuito } from "../dominio/base";
 import * as adopciones from "../dominio/adopciones";
 import * as animales from "../dominio/animales";
 import * as finanzas from "../dominio/finanzas";
 import * as personas from "../dominio/personas";
+import * as salud from "../dominio/salud";
+import { origenPanel } from "../origen";
 
 /**
  * Catálogo de herramientas MCP. Cada una llama a la capa de dominio (las mismas
@@ -53,6 +55,7 @@ export const HERRAMIENTAS: Herramienta[] = [
         estados: schema.estadoAnimal.enumValues,
         aCargoDeLaFundacion: finanzas.ESTADOS_A_CARGO,
         eventosManuales: EVENTOS_MANUALES,
+        eventosConRefuerzo: EVENTOS_CON_REFUERZO,
       },
       adopciones: {
         estados: schema.estadoAdopcion.enumValues,
@@ -136,6 +139,73 @@ export const HERRAMIENTAS: Herramienta[] = [
     lectura: false,
     entrada: animales.Mover,
     ejecutar: (a, x) => animales.moverAnimal(a, x),
+  },
+
+  // ─── Ficha médica ───
+  {
+    nombre: "ficha_medica",
+    titulo: "Ficha médica de un animal",
+    descripcion:
+      "Datos clínicos (alergias, condiciones, cuidado al manipularlo), tratamientos activos y anteriores, pesos, vacunas, desparasitaciones y consultas. Interna: no se publica.",
+    permisos: ["animales:ver"],
+    lectura: true,
+    entrada: PorId,
+    ejecutar: (a, x) => salud.fichaMedica(a, String(x.id)),
+  },
+  {
+    nombre: "refuerzos_pendientes",
+    titulo: "Refuerzos por vencer",
+    descripcion: "Vacunas y desparasitaciones de animales a cargo cuyo refuerzo vence en los próximos días o ya venció.",
+    permisos: ["animales:ver"],
+    lectura: true,
+    entrada: salud.FiltroRefuerzos,
+    ejecutar: (a, x) => salud.refuerzosPendientes(a, x),
+  },
+  {
+    nombre: "actualizar_datos_clinicos",
+    titulo: "Actualizar datos clínicos",
+    descripcion: "Reemplaza los datos clínicos del animal: manda todos los campos, los que falten quedan vacíos.",
+    permisos: ["animales:editar"],
+    lectura: false,
+    entrada: salud.DatosClinicos,
+    ejecutar: (a, x) => salud.actualizarDatosClinicos(a, x),
+  },
+  {
+    nombre: "registrar_tratamiento",
+    titulo: "Registrar un tratamiento",
+    descripcion: "Medicamento con dosis, frecuencia y fechas. Sin `hasta` queda activo hasta terminarlo.",
+    permisos: ["animales:editar"],
+    lectura: false,
+    entrada: salud.NuevoTratamiento,
+    ejecutar: (a, x) => salud.registrarTratamiento(a, x),
+  },
+  {
+    nombre: "terminar_tratamiento",
+    titulo: "Terminar un tratamiento",
+    descripcion: "Lo da por terminado desde ya; `hasta` es el último día de tratamiento (por defecto, hoy).",
+    permisos: ["animales:editar"],
+    lectura: false,
+    entrada: salud.FinTratamiento,
+    ejecutar: (a, x) => salud.terminarTratamiento(a, x),
+  },
+  {
+    nombre: "registrar_peso",
+    titulo: "Registrar el peso",
+    descripcion: "Peso en kilos en una fecha.",
+    permisos: ["animales:editar"],
+    lectura: false,
+    entrada: salud.NuevoPeso,
+    ejecutar: (a, x) => salud.registrarPeso(a, x),
+  },
+  {
+    nombre: "crear_enlace_ficha_medica",
+    titulo: "Enlace a la ficha médica",
+    descripcion:
+      "Crea un enlace de solo lectura, sin cuenta, para mandarlo a un veterinario o un hogar. Vence en `dias`. La URL se devuelve una sola vez: no se puede recuperar después.",
+    permisos: ["animales:editar"],
+    lectura: false,
+    entrada: salud.NuevoEnlace,
+    ejecutar: async (a, x) => salud.crearEnlaceFicha(a, x, await origenPanel()),
   },
 
   // ─── Personas ───

@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, or } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { requerirPermiso } from "@/lib/sesion";
 import {
   ESPECIE,
   ESTADO_ADOPCION,
   ESTADO_ANIMAL,
-  EVENTOS_MANUALES,
   SEXO,
   TAMANO,
   TIPO_EVENTO,
@@ -24,6 +23,9 @@ import {
 } from "@/lib/formato";
 import { BotonEnviar, Formulario } from "@/components/formulario";
 import { Badge, BotonLink, Campo, CampoSelect, CampoTexto, Casilla, Dato, Datos, PageHeader, Tarjeta } from "@/components/ui";
+import { CamposEvento } from "@/components/campos-evento";
+import { EstadoRefuerzo } from "@/components/salud";
+import { refuerzosPendientes } from "@/lib/dominio/salud";
 import { cambiarEstado, cambiarPublicado, moverAnimal, registrarEvento } from "../acciones";
 import { crearCostoPrevisto } from "../../finanzas/acciones";
 import { costosPrevistos, prioridadAnimales } from "@/lib/dominio/finanzas";
@@ -54,7 +56,7 @@ export default async function FichaAnimal({ params }: Props) {
   const editar = p.has("animales:editar");
   const publicar = editar || p.has("contenido:editar");
 
-  const [eventos, estancias, hogares, solicitudes, finanzas] = await Promise.all([
+  const [eventos, estancias, hogares, solicitudes, finanzas, salud] = await Promise.all([
     db()
       .select({
         id: schema.animalEventos.id,
@@ -106,6 +108,23 @@ export default async function FichaAnimal({ params }: Props) {
     p.has("dinero:ver")
       ? Promise.all([prioridadAnimales(usuario, { animalId: id }), costosPrevistos(usuario, { animalId: id })]).then(([r, c]) => ({ resumen: r[0], costos: c }))
       : Promise.resolve(null),
+    Promise.all([
+      db()
+        .select({ advertenciasManejo: schema.fichasMedicas.advertenciasManejo, alergias: schema.fichasMedicas.alergias })
+        .from(schema.fichasMedicas)
+        .where(eq(schema.fichasMedicas.animalId, id)),
+      db()
+        .select({ medicamento: schema.tratamientos.medicamento, dosis: schema.tratamientos.dosis, frecuencia: schema.tratamientos.frecuencia })
+        .from(schema.tratamientos)
+        .where(
+          and(
+            eq(schema.tratamientos.animalId, id),
+            isNull(schema.tratamientos.terminadoAt),
+            or(isNull(schema.tratamientos.hasta), gte(schema.tratamientos.hasta, hoyQuito())),
+          ),
+        ),
+      refuerzosPendientes(usuario, { dias: 14 }),
+    ]).then(([[ficha], tratamientos, refuerzos]) => ({ ficha, tratamientos, refuerzos: refuerzos.filter((r) => r.animalId === id) })),
   ]);
   const preverCostos = p.has("dinero:editar") || p.has("animales:editar");
 
@@ -122,7 +141,12 @@ export default async function FichaAnimal({ params }: Props) {
           </span>
         }
         descripcion={`${ESPECIE[animal.especie]} · ${SEXO[animal.sexo].toLowerCase()} · ${edad(animal.fechaNacimientoEstimada)}`}
-        acciones={editar && <BotonLink href={`/animales/${id}/editar`} variante="secundario">Editar ficha</BotonLink>}
+        acciones={
+          <>
+            <BotonLink href={`/animales/${id}/medica`} variante="secundario">Ficha médica</BotonLink>
+            {editar && <BotonLink href={`/animales/${id}/editar`} variante="secundario">Editar ficha</BotonLink>}
+          </>
+        }
       />
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
@@ -142,6 +166,33 @@ export default async function FichaAnimal({ params }: Props) {
                 </div>
               )}
             </Datos>
+          </Tarjeta>
+
+          <Tarjeta titulo="Salud" acciones={<Link href={`/animales/${id}/medica`} className="text-sm text-primary hover:underline">Ficha médica</Link>}>
+            {salud.ficha?.advertenciasManejo && (
+              <p className="mb-3 rounded-lg bg-warn-soft px-3 py-2 text-sm">
+                <span className="font-semibold text-warn">Cuidado al manipularlo: </span>
+                {salud.ficha.advertenciasManejo}
+              </p>
+            )}
+            <Datos>
+              <Dato etiqueta="Tratamientos activos">
+                {salud.tratamientos.length
+                  ? salud.tratamientos.map((t) => [t.medicamento, t.dosis, t.frecuencia].filter(Boolean).join(" · ")).join("; ")
+                  : "Ninguno"}
+              </Dato>
+              <Dato etiqueta="Alergias">{salud.ficha?.alergias}</Dato>
+            </Datos>
+            {salud.refuerzos.length > 0 && (
+              <ul className="mt-3 space-y-1.5 border-t border-border pt-3 text-sm">
+                {salud.refuerzos.map((r) => (
+                  <li key={`${r.tipo}-${r.producto}`} className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">Refuerzo: {r.producto ?? TIPO_EVENTO[r.tipo]}</span>
+                    <EstadoRefuerzo proximaFecha={r.proximaFecha} />
+                  </li>
+                ))}
+              </ul>
+            )}
           </Tarjeta>
 
           {(animal.historia || animal.personalidad) && (
@@ -290,15 +341,10 @@ export default async function FichaAnimal({ params }: Props) {
             <Tarjeta titulo="Registrar evento">
               <Formulario accion={registrarEvento} boton="Registrar" className="space-y-3">
                 <input type="hidden" name="animalId" value={id} />
-                <CampoSelect
-                  label="Tipo"
-                  name="tipo"
-                  opciones={EVENTOS_MANUALES.map((t): [string, string] => [t, TIPO_EVENTO[t]])}
-                  defaultValue="atencion_veterinaria"
-                />
+                <CamposEvento hoy={hoyISO()} />
                 <Campo label="Fecha" name="fecha" type="date" defaultValue={hoyISO()} max={hoyISO()} required />
                 <CampoTexto label="Qué pasó" name="descripcion" rows={3} required />
-                <Casilla label="Mostrar en la web" name="publico" defaultChecked ayuda="Desmarca si es solo para el equipo." />
+                <Casilla label="Mostrar en la web" name="publico" ayuda="Márcala solo si debe aparecer en la historia pública del animal." />
               </Formulario>
             </Tarjeta>
           )}

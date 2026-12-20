@@ -10,6 +10,8 @@ import { autorizar, type Resultado } from "@/lib/sesion";
 import { slugificar } from "@/lib/formato";
 import { conActor, leerForm } from "@/lib/acciones";
 import * as animales from "@/lib/dominio/animales";
+import * as salud from "@/lib/dominio/salud";
+import { origenPanel } from "@/lib/origen";
 
 const a = schema.animales;
 const vacioANull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
@@ -128,4 +130,58 @@ export async function cambiarPublicado(form: FormData) {
   });
   revalidatePath(`/animales/${id}`);
   revalidatePath("/animales");
+}
+
+// ─── Ficha médica ───
+
+function revalidarSalud(animalId: unknown) {
+  revalidatePath(`/animales/${animalId}`);
+  revalidatePath(`/animales/${animalId}/medica`);
+}
+
+export async function guardarDatosClinicos(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const datos = leerForm(form);
+  const r = await conActor((actor) => salud.actualizarDatosClinicos(actor, datos));
+  if (!r.ok) return { error: r.error };
+  revalidarSalud(datos.animalId);
+  return { ok: r.valor };
+}
+
+export async function registrarTratamiento(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const datos = leerForm(form);
+  const r = await conActor((actor) => salud.registrarTratamiento(actor, datos));
+  if (!r.ok) return { error: r.error };
+  revalidarSalud(datos.animalId);
+  return { ok: "Tratamiento registrado." };
+}
+
+export async function terminarTratamiento(form: FormData) {
+  const datos = leerForm(form);
+  const r = await conActor((actor) => salud.terminarTratamiento(actor, datos));
+  if (r.ok) revalidarSalud(r.valor.animalId);
+}
+
+export async function registrarPeso(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const datos = leerForm(form);
+  const r = await conActor((actor) => salud.registrarPeso(actor, datos));
+  if (!r.ok) return { error: r.error };
+  revalidarSalud(datos.animalId);
+  return { ok: "Peso registrado." };
+}
+
+export type ResultadoEnlace = { error?: string; url?: string; expiraAt?: string } | undefined;
+
+export async function crearEnlaceFicha(_previo: ResultadoEnlace, form: FormData): Promise<ResultadoEnlace> {
+  const datos = leerForm(form, ["incluyeContactoHogar"]);
+  const origen = await origenPanel();
+  const r = await conActor((actor) => salud.crearEnlaceFicha(actor, datos, origen));
+  if (!r.ok) return { error: r.error };
+  revalidarSalud(datos.animalId);
+  return { url: r.valor.url, expiraAt: r.valor.expiraAt.toISOString() };
+}
+
+export async function revocarEnlaceFicha(form: FormData) {
+  const datos = leerForm(form);
+  const r = await conActor((actor) => salud.revocarEnlaceFicha(actor, datos));
+  if (r.ok) revalidarSalud(r.valor.animalId);
 }

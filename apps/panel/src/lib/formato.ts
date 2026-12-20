@@ -46,6 +46,20 @@ export const EVENTOS_MANUALES = [
   "seguimiento_adopcion",
 ] as const;
 
+/** Eventos que forman parte de la ficha médica. */
+export const EVENTOS_MEDICOS = ["atencion_veterinaria", "vacuna", "desparasitacion", "esterilizacion"] as const;
+
+/** Eventos con producto aplicado y fecha de refuerzo. */
+export const EVENTOS_CON_REFUERZO = ["vacuna", "desparasitacion"] as const;
+
+/** Cuánto dura un enlace a la ficha médica, en días. */
+export const DURACION_ENLACE: [string, string][] = [
+  ["1", "1 día"],
+  ["3", "3 días"],
+  ["7", "7 días"],
+  ["30", "30 días"],
+];
+
 export const ESPECIE: Record<string, string> = { perro: "Perro", gato: "Gato", otro: "Otro" };
 export const SEXO: Record<string, string> = { macho: "Macho", hembra: "Hembra", desconocido: "Sin dato" };
 export const TAMANO: Record<string, string> = { pequeno: "Pequeño", mediano: "Mediano", grande: "Grande" };
@@ -145,6 +159,11 @@ export function fechaHora(valor: Date | string | null | undefined): string {
 /** Fecha de hoy en Quito, AAAA-MM-DD (para inputs type=date). */
 export function hoyISO(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: TZ });
+}
+
+/** Días desde hoy (Quito) hasta una fecha AAAA-MM-DD; negativo si ya pasó. */
+export function diasHasta(fechaISO: string): number {
+  return Math.round((Date.parse(`${fechaISO}T12:00:00Z`) - Date.parse(`${hoyISO()}T12:00:00Z`)) / 86_400_000);
 }
 
 export function dinero(centavos: number | null | undefined): string {

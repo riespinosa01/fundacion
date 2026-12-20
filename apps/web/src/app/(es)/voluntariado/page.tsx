@@ -1,22 +1,44 @@
-import { es } from "@/content/es";
+import { es, faqsDe } from "@/content/es";
 import { rutas } from "@/lib/routes";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, faqJsonLd, migasJsonLd } from "@/lib/seo";
 import { Formulario } from "@/components/formularios";
-import { Container, PageHeader } from "@/components/ui";
+import { FaqSection, FormCard, FormEncabezado, FormLayout, JsonLd } from "@/components/ui";
 
 const t = es.voluntariado;
-export const metadata = buildMetadata({ lang: "es", path: rutas.es.voluntariado, title: t.metaTitulo, description: t.metaDescripcion });
+const r = rutas.es;
+const faqs = faqsDe("voluntariado");
+export const metadata = buildMetadata({ lang: "es", path: r.voluntariado, title: t.metaTitulo, description: t.metaDescripcion });
 
 export default function Voluntariado() {
   return (
     <>
-      <PageHeader titulo={t.titulo} bajada={t.bajada} />
-      <Container className="max-w-2xl pb-16">
-        <div className="rounded-brand border border-border bg-surface p-6 sm:p-8">
-          <h2 className="mb-6 text-2xl font-semibold">{t.formTitulo}</h2>
-          <Formulario tipo="voluntariado" />
-        </div>
-      </Container>
+      <FormLayout
+        encabezado={<FormEncabezado titulo={t.titulo} bajada={t.bajada} />}
+        formulario={
+          <FormCard id="formulario" titulo={t.formTitulo} bajada={t.formBajada}>
+            <Formulario tipo="voluntariado" />
+          </FormCard>
+        }
+      >
+        <section aria-labelledby="areas">
+          <h2 id="areas" className="text-2xl font-semibold">{t.areasTitulo}</h2>
+          <dl className="mt-5 grid gap-3 sm:grid-cols-2">
+            {t.areas.map((a) => (
+              <div key={a.h} className="rounded-brand-sm bg-surface p-4">
+                <dt className="font-semibold">{a.h}</dt>
+                <dd className="mt-1 text-sm text-muted">{a.p}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </FormLayout>
+      <FaqSection alt id="faqs-voluntariado" titulo={t.faqsTitulo} preguntas={faqs} />
+      <JsonLd
+        data={[
+          faqJsonLd(faqs),
+          migasJsonLd([{ nombre: es.nav.inicio, path: r.inicio }, { nombre: es.footer.voluntariado, path: r.voluntariado }]),
+        ]}
+      />
     </>
   );
 }

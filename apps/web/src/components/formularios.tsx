@@ -4,7 +4,7 @@ import { es } from "@/content/es";
 import { botonClases } from "./ui";
 import { track } from "./track";
 
-const campo = "w-full rounded-brand-sm border border-border bg-surface px-4 py-3 text-base outline-none focus:border-primary";
+const campo = "w-full rounded-brand-sm border border-border bg-surface px-3.5 py-2.5 text-base outline-none focus:border-primary";
 const etiqueta = "mb-1.5 block text-sm font-medium";
 const t = es.formularios;
 
@@ -60,6 +60,8 @@ export function Formulario({ tipo, animalSlug }: { tipo: Tipo; animalSlug?: stri
       const data = await res.json();
       setDemo(!!data.demo);
       setEstado("ok");
+      // El mensaje de éxito es más corto que el formulario: que no quede fuera de la vista.
+      requestAnimationFrame(() => document.getElementById(`form-${tipo}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
       track("generate_lead", { form: tipo });
     } catch {
       setEstado("error");
@@ -68,7 +70,7 @@ export function Formulario({ tipo, animalSlug }: { tipo: Tipo; animalSlug?: stri
 
   if (estado === "ok") {
     return (
-      <div role="status" className="rounded-brand border border-accent/30 bg-accent-soft p-6">
+      <div id={`form-${tipo}`} role="status" className="rounded-brand border border-accent/30 bg-accent-soft p-6">
         <p className="font-semibold text-accent">{t.exito}</p>
         {demo && <p className="mt-2 text-sm text-muted">{t.demo}</p>}
       </div>
@@ -76,9 +78,9 @@ export function Formulario({ tipo, animalSlug }: { tipo: Tipo; animalSlug?: stri
   }
 
   return (
-    <form onSubmit={enviar} className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="sm:col-span-2">
+    <form id={`form-${tipo}`} onSubmit={enviar} className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label>
           <span className={etiqueta}>{t.nombre}</span>
           <input name="nombre" required minLength={2} autoComplete="name" className={campo} />
         </label>
@@ -90,13 +92,13 @@ export function Formulario({ tipo, animalSlug }: { tipo: Tipo; animalSlug?: stri
           <span className={etiqueta}>{t.email}</span>
           <input name="email" type="email" autoComplete="email" className={campo} />
         </label>
-        <label className="sm:col-span-2">
+        <label>
           <span className={etiqueta}>{t.sector}</span>
-          <input name="sector" className={campo} />
+          <input name="sector" autoComplete="address-level3" className={campo} />
         </label>
       </div>
 
-      {(tipo === "hogar_temporal" || tipo === "adopcion") && (
+      {tipo === "adopcion" && (
         <label className="block">
           <span className={etiqueta}>{t.vivienda}</span>
           <select name="vivienda" className={campo}>
@@ -107,30 +109,40 @@ export function Formulario({ tipo, animalSlug }: { tipo: Tipo; animalSlug?: stri
 
       {tipo === "hogar_temporal" && (
         <>
-          <fieldset>
-            <legend className={etiqueta}>{t.especies}</legend>
-            <div className="flex gap-4">
-              <Check name="especies" value="perro" label={t.perros} defaultChecked />
-              <Check name="especies" value="gato" label={t.gatos} defaultChecked />
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend className={etiqueta}>{t.tamanos}</legend>
-            <div className="flex flex-wrap gap-4">
-              <Check name="tamanos" value="pequeno" label={es.animal.tamanos.pequeno} defaultChecked />
-              <Check name="tamanos" value="mediano" label={es.animal.tamanos.mediano} defaultChecked />
-              <Check name="tamanos" value="grande" label={es.animal.tamanos.grande} />
-            </div>
-          </fieldset>
+          <div className="grid grid-cols-[1fr_auto] gap-3">
+            <label>
+              <span className={etiqueta}>{t.vivienda}</span>
+              <select name="vivienda" className={campo}>
+                {t.viviendas.map((v) => <option key={v}>{v}</option>)}
+              </select>
+            </label>
+            <label>
+              <span className={etiqueta}>{t.capacidad}</span>
+              <input name="capacidad" type="number" min={1} max={10} defaultValue={1} className={`${campo} w-28`} />
+            </label>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <fieldset>
+              <legend className={etiqueta}>{t.especies}</legend>
+              <div className="flex gap-4">
+                <Check name="especies" value="perro" label={t.perros} defaultChecked />
+                <Check name="especies" value="gato" label={t.gatos} defaultChecked />
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className={etiqueta}>{t.tamanos}</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                <Check name="tamanos" value="pequeno" label={es.animal.tamanos.pequeno} defaultChecked />
+                <Check name="tamanos" value="mediano" label={es.animal.tamanos.mediano} defaultChecked />
+                <Check name="tamanos" value="grande" label={es.animal.tamanos.grande} />
+              </div>
+            </fieldset>
+          </div>
           <label className="block">
             <span className={etiqueta}>{t.otrosAnimales}</span>
             <input name="otrosAnimales" className={campo} />
           </label>
-          <label className="block max-w-40">
-            <span className={etiqueta}>{t.capacidad}</span>
-            <input name="capacidad" type="number" min={1} max={10} defaultValue={1} className={campo} />
-          </label>
-          <div className="space-y-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <Check name="ninos" label={t.ninos} />
             <Check name="transporte" label={t.transporte} />
             <Check name="tratamiento" label={t.tratamiento} />
@@ -142,13 +154,13 @@ export function Formulario({ tipo, animalSlug }: { tipo: Tipo; animalSlug?: stri
         <>
           <fieldset>
             <legend className={etiqueta}>{t.areas}</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2">
               {t.areasOpciones.map((a) => <Check key={a} name="areas" value={a} label={a} />)}
             </div>
           </fieldset>
           <label className="block">
             <span className={etiqueta}>{t.disponibilidad}</span>
-            <input name="disponibilidad" className={campo} />
+            <input name="disponibilidad" placeholder={t.disponibilidadEjemplo} className={campo} />
           </label>
         </>
       )}
@@ -157,27 +169,30 @@ export function Formulario({ tipo, animalSlug }: { tipo: Tipo; animalSlug?: stri
         <>
           <label className="block">
             <span className={etiqueta}>{t.porQue}</span>
-            <textarea name="porQue" required minLength={10} rows={4} className={campo} />
+            <textarea name="porQue" required minLength={10} rows={3} className={campo} />
           </label>
           <label className="block">
             <span className={etiqueta}>{t.otrosEnCasa}</span>
-            <textarea name="otrosEnCasa" rows={3} className={campo} />
+            <textarea name="otrosEnCasa" rows={2} className={campo} />
           </label>
         </>
       )}
 
-      <label className="block">
-        <span className={etiqueta}>{t.mensaje}</span>
-        <textarea name="mensaje" rows={3} className={campo} />
-      </label>
+      {tipo !== "adopcion" && (
+        <label className="block">
+          <span className={etiqueta}>{t.mensaje}</span>
+          <textarea name="mensaje" rows={2} className={campo} />
+        </label>
+      )}
 
       <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <Check name="consentimiento" label={t.consentimiento} required />
 
       {estado === "error" && <p role="alert" className="text-sm text-danger">{t.error}</p>}
-      <button type="submit" disabled={estado === "enviando"} className={botonClases("primary")}>
-        {estado === "enviando" ? t.enviando : t.enviar}
+      <button type="submit" disabled={estado === "enviando"} className={botonClases("primary", "w-full")}>
+        {estado === "enviando" ? t.enviando : t.enviar[tipo]}
       </button>
+      <p className="text-center text-xs text-muted">{t.privacidad}</p>
     </form>
   );
 }

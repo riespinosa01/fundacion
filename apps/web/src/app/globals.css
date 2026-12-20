@@ -23,6 +23,16 @@
 }
 
 html { scroll-behavior: smooth; }
+
+/* El encabezado es fijo (4rem): sin esto, los enlaces a #formulario o #solicitud dejan el
+   inicio del formulario tapado. */
+[id] { scroll-margin-top: 5rem; }
+
+/* Columna fija al hacer scroll solo si el viewport es lo bastante alto para mostrarla entera;
+   si no, se cortaría el botón de enviar. */
+@media (min-width: 1024px) and (min-height: 720px) {
+  .fijo-si-cabe { position: sticky; top: 5.5rem; }
+}
 body { background: var(--brand-bg); color: var(--brand-ink); }
 
 h1, h2, h3 { font-family: var(--font-display), Georgia, serif; letter-spacing: -0.01em; text-wrap: balance; }

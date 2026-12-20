@@ -9,7 +9,7 @@ export const metadata = buildMetadata({ lang: "en", path: rutas.en.nosotros, tit
 export default function About() {
   return (
     <>
-      <PageHeader titulo={t.titulo} />
+      <PageHeader titulo={t.titulo} bajada={t.bajada} />
       <Container className="pb-16"><ProseBlocks bloques={t.cuerpo} /></Container>
     </>
   );

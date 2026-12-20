@@ -10,7 +10,7 @@ El nombre de la fundación aún no está decidido; este repositorio se renombrar
 | `apps/web` | Next.js: sitio público (inicio, adopta, dona en ES/EN, FAQs, contacto, formularios). Ver `docs/web.md`. |
 | `apps/panel` | Next.js: intranet en su propio subdominio, con usuarios, roles, auditoría, finanzas y un servidor MCP para agentes de IA. Ver `docs/intranet.md`, `docs/finanzas.md` y `docs/agentes.md`. |
 | `packages/db` | Esquema de datos en Drizzle (`src/schema.ts`). |
-| `supabase/migrations` | SQL generado desde el esquema (32 tablas, RLS activado). `supabase/seed.sql`: datos de prueba. |
+| `supabase/migrations` | SQL generado desde el esquema (39 tablas, RLS activado). `supabase/seed.sql`: datos de prueba. |
 | `docs` | Plan, modelo de datos, intranet y evaluación de Varys. |
 
 ## Plan

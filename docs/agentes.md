@@ -49,7 +49,8 @@ Empieza siempre por `contexto_fundacion`: trae tus permisos, la fecha de hoy (Am
 | Área | Lectura | Escritura |
 | --- | --- | --- |
 | Contexto | `contexto_fundacion` | |
-| Animales | `buscar_animales`, `ficha_animal` (con dinero si hay permiso) | `cambiar_estado_animal`, `registrar_evento_animal`, `mover_animal` |
+| Animales | `buscar_animales`, `ficha_animal` (con dinero si hay permiso) | `cambiar_estado_animal`, `registrar_evento_animal` (vacunas con `producto` y `proximaFecha`), `mover_animal` |
+| Ficha médica | `ficha_medica`, `refuerzos_pendientes` | `actualizar_datos_clinicos`, `registrar_tratamiento`, `terminar_tratamiento`, `registrar_peso`, `crear_enlace_ficha_medica` |
 | Personas | `buscar_personas`, `ficha_persona` | |
 | Adopciones | `listar_solicitudes`, `ficha_solicitud`, `seguimientos_pendientes` | `crear_solicitud_adopcion`, `cambiar_estado_solicitud`, `actualizar_solicitud`, `registrar_seguimiento` |
 | Finanzas | `resumen_financiero`, `prioridad_animales`, `movimientos`, `costos_previstos`, `metas` | `registrar_gasto`, `registrar_ingreso`, `crear_costo_previsto`, `cerrar_costo_previsto`, `crear_meta` |

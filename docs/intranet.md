@@ -12,8 +12,9 @@ Back office de la fundación en un subdominio propio (p. ej. `panel.<dominio>`).
 
 | Sección | Qué permite | Permiso |
 | --- | --- | --- |
-| Inicio | Animales por estado, pedidos de hogar abiertos, solicitudes de adopción, traslados de la semana, dinero pendiente | según rol |
-| Animales | Lista con filtros, ficha, crear y editar, cambiar estado, mover a un hogar temporal u otro lugar, registrar eventos (veterinaria, vacunas…), publicar en la web | `animales:ver` / `animales:editar` |
+| Inicio | Animales por estado, pedidos de hogar abiertos, solicitudes de adopción, traslados de la semana, vacunas y desparasitaciones por vencer, dinero pendiente | según rol |
+| Animales | Lista con filtros, ficha, crear y editar, cambiar estado, mover a un hogar temporal u otro lugar, registrar eventos (veterinaria, vacunas con fecha de refuerzo…), publicar en la web | `animales:ver` / `animales:editar` |
+| Ficha médica | Por animal (`/animales/<id>/medica`): cuidado al manipularlo, alergias, condiciones crónicas, alimentación, veterinario de referencia, tratamientos, peso, vacunas y desparasitaciones con aviso de refuerzo, consultas. Enlace de solo lectura para un veterinario o un hogar, sin cuenta, que vence (1 a 30 días) y se puede revocar | `animales:ver` / `animales:editar` (contacto del hogar en el enlace: `personas:contacto`) |
 | Adopciones | Embudo por estado (recibida → en revisión → entrevista → visita → aprobada), solicitudes cerradas, registrar a mano las que llegan por WhatsApp o redes, ficha con respuestas del formulario, responsable, notas e historial. Aprobar reserva al animal; concretar lo marca adoptado, cierra su estancia y cancela sus costos mensuales; devolver lo deja otra vez a cargo. Seguimientos a los 3, 15, 30 y 90 días de la entrega | `adopciones:ver` / `adopciones:editar` |
 | Personas | Lista por rol, ficha (roles, contacto, hogar temporal, animales en su casa, adopciones, donaciones, reembolsos), crear y editar | `personas:ver` / `personas:editar` / `personas:contacto` |
 | Finanzas | Resumen (disponible, costo mensual, ingreso recurrente, punto de equilibrio, reserva, capacidad para más animales), prioridad de financiamiento por animal, libro de movimientos con autor de cada registro, costos previstos y metas. Ver `docs/finanzas.md` | `dinero:ver` / `dinero:editar` |
@@ -23,6 +24,10 @@ Back office de la fundación en un subdominio propio (p. ej. `panel.<dominio>`).
 La ficha de cada animal muestra además sus costos previstos, padrinos, lo gastado, lo donado para él y cuánto falta cubrir.
 
 Próximas secciones, en este orden: hogares y traslados (pedidos de hogar), reembolsos, WhatsApp (fase 3, ver `docs/evaluacion-varys.md`) y publicaciones.
+
+## Enlaces a la ficha médica
+
+`/f/<token>` es la única página del panel que se abre sin sesión: el token (aleatorio, 24 bytes) es la autorización. En la base queda solo su SHA-256, así que el enlace se muestra una sola vez al crearlo. Vence solo, se revoca desde la ficha médica y cuenta cuántas veces se abrió. No muestra historia, dinero ni datos de personas, salvo el contacto del hogar si se marcó al crearlo.
 
 ## Móvil
 

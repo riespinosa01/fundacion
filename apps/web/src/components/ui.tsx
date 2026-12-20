@@ -111,7 +111,7 @@ export function FormLayout({
   children?: ReactNode;
 }) {
   return (
-    <Container className="grid items-start gap-8 pt-6 pb-16 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-x-14 lg:gap-y-10 lg:pt-12">
+    <Container className="grid items-start gap-8 pt-6 pb-16 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_28rem] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-10 lg:pt-12">
       <div className="lg:col-start-1">{encabezado}</div>
       <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 fijo-si-cabe">{formulario}</div>
       {children && <div className="lg:col-start-1">{children}</div>}

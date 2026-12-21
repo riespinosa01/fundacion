@@ -1,7 +1,7 @@
 import "server-only";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@fundacion/db";
+import { crearPool } from "@fundacion/db/src/conexion";
 
 type Db = ReturnType<typeof drizzle<typeof schema>>;
 let cached: Db | null | undefined;
@@ -17,11 +17,7 @@ export function getDb(): Db | null {
     cached = null;
     return null;
   }
-  // prepare:false para el pooler de Supabase (modo transacción).
-  // max_pipeline:1: con el pooler en modo transacción, las consultas en paralelo
-  // sobre una misma conexión se cuelgan (ver apps/panel/src/lib/db.ts).
-  const client = postgres(url, { prepare: false, max: 5, max_pipeline: 1 } as postgres.Options<{}>); // max_pipeline existe pero no está en los tipos
-  cached = drizzle(client, { schema });
+  cached = drizzle(crearPool(url), { schema });
   return cached;
 }
 

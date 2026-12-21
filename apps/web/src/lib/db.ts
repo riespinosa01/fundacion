@@ -18,7 +18,9 @@ export function getDb(): Db | null {
     return null;
   }
   // prepare:false para el pooler de Supabase (modo transacción).
-  const client = postgres(url, { prepare: false, max: 5 });
+  // max_pipeline:1: con el pooler en modo transacción, las consultas en paralelo
+  // sobre una misma conexión se cuelgan (ver apps/panel/src/lib/db.ts).
+  const client = postgres(url, { prepare: false, max: 5, max_pipeline: 1 } as postgres.Options<{}>); // max_pipeline existe pero no está en los tipos
   cached = drizzle(client, { schema });
   return cached;
 }

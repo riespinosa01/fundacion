@@ -3,7 +3,7 @@ import { and, asc, desc, eq, ilike, inArray, isNull, or, type SQL } from "drizzl
 import { z } from "zod";
 import { db, schema } from "../db";
 import { auditar } from "../auditoria";
-import { ESTADO_ANIMAL, EVENTOS_MANUALES } from "../formato";
+import { ESTADO_ANIMAL, EVENTOS_CON_REFUERZO, EVENTOS_MANUALES } from "../formato";
 import { type Actor, ErrorDominio, exigir, fecha, mediodia, textoOpcional, validar, vacioANull } from "./base";
 import { costosPrevistos, prioridadAnimales } from "./finanzas";
 
@@ -109,13 +109,21 @@ export async function cambiarEstadoAnimal(actor: Actor, datos: unknown) {
   return "Estado actualizado.";
 }
 
-export const NuevoEvento = z.object({
-  animalId: z.uuid(),
-  tipo: z.enum(EVENTOS_MANUALES),
-  fecha: fecha,
-  descripcion: z.string().trim().min(1, "Describe qué pasó."),
-  publico: z.boolean().default(false),
-});
+export const NuevoEvento = z
+  .object({
+    animalId: z.uuid(),
+    tipo: z.enum(EVENTOS_MANUALES),
+    fecha: fecha,
+    descripcion: z.string().trim().min(1, "Describe qué pasó."),
+    publico: z.boolean().default(false).describe("Los eventos médicos suelen ser internos."),
+    producto: textoOpcional.describe("Vacunas y desparasitaciones: qué se aplicó (\"Triple felina\", \"Rabia\", \"Bravecto\")."),
+    proximaFecha: z.preprocess(vacioANull, fecha.nullable().optional()).describe("Vacunas y desparasitaciones: cuándo toca el refuerzo."),
+  })
+  .refine((d) => !d.proximaFecha || (EVENTOS_CON_REFUERZO as readonly string[]).includes(d.tipo), {
+    message: "Solo las vacunas y desparasitaciones llevan fecha de refuerzo.",
+    path: ["proximaFecha"],
+  })
+  .refine((d) => !d.proximaFecha || d.proximaFecha > d.fecha, { message: "El refuerzo debe ser después de la aplicación.", path: ["proximaFecha"] });
 
 export async function registrarEvento(actor: Actor, datos: unknown) {
   exigir(actor, "animales:editar");
@@ -123,7 +131,16 @@ export async function registrarEvento(actor: Actor, datos: unknown) {
   return db().transaction(async (tx) => {
     const [ev] = await tx
       .insert(schema.animalEventos)
-      .values({ animalId: d.animalId, tipo: d.tipo, fecha: mediodia(d.fecha), descripcion: d.descripcion, publico: d.publico, registradoPor: actor.id })
+      .values({
+        animalId: d.animalId,
+        tipo: d.tipo,
+        fecha: mediodia(d.fecha),
+        descripcion: d.descripcion,
+        publico: d.publico,
+        producto: d.producto ?? null,
+        proximaFecha: d.proximaFecha ?? null,
+        registradoPor: actor.id,
+      })
       .returning();
     if (d.tipo === "esterilizacion") {
       await tx.update(a).set({ esterilizado: true, updatedAt: new Date() }).where(eq(a.id, d.animalId));

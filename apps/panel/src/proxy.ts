@@ -7,7 +7,8 @@ import { createServerClient } from "@supabase/ssr";
  * comprobar usuario y permisos (lib/sesion.ts).
  */
 // /api/mcp se autentica con la clave del agente (Bearer), no con la sesión.
-const PUBLICAS = ["/login", "/auth/", "/sin-acceso", "/robots.txt", "/api/mcp"];
+// /f/<token>: ficha médica compartida; el token que vence es la autorización.
+const PUBLICAS = ["/login", "/auth/", "/sin-acceso", "/robots.txt", "/api/mcp", "/f/"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

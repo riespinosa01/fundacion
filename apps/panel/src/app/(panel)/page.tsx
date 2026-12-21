@@ -2,10 +2,12 @@ import Link from "next/link";
 import { and, count, desc, eq, gte, inArray, lte, sql, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "@/lib/db";
-import { requerirUsuario } from "@/lib/sesion";
+import { requerirUsuario, type UsuarioActual } from "@/lib/sesion";
 import { seguimientosPorVencer } from "@/lib/adopciones";
-import { ADOPCION_ABIERTA, ESTADO_ADOPCION, ESTADO_ANIMAL, TONO_ADOPCION, TONO_ESTADO, dinero, fecha, fechaHora } from "@/lib/formato";
+import { ADOPCION_ABIERTA, ESTADO_ADOPCION, ESTADO_ANIMAL, TONO_ADOPCION, TIPO_EVENTO, TONO_ESTADO, dinero, fecha, fechaHora } from "@/lib/formato";
 import { Badge, PageHeader, Tarjeta } from "@/components/ui";
+import { EstadoRefuerzo } from "@/components/salud";
+import { refuerzosPendientes } from "@/lib/dominio/salud";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +24,7 @@ export default async function Inicio() {
         {p.has("adopciones:ver") && <Adopciones />}
         {p.has("adopciones:ver") && <Seguimientos />}
         {p.has("animales:ver") && <Traslados />}
+        {p.has("animales:ver") && <Refuerzos usuario={usuario} />}
         {p.has("dinero:ver") && <Dinero />}
       </div>
     </>
@@ -224,6 +227,34 @@ async function Dinero() {
         <Numero valor={dinero(Number(reembolsos?.total ?? 0))} texto={`por reembolsar a ${reembolsos?.n ?? 0} personas`} />
         <Numero valor={dinero(Number(padrinos?.total ?? 0))} texto={`al mes de ${padrinos?.n ?? 0} padrinazgos activos`} />
       </div>
+    </Tarjeta>
+  );
+}
+
+async function Refuerzos({ usuario }: { usuario: UsuarioActual }) {
+  const lista = await refuerzosPendientes(usuario, { dias: 14 });
+  return (
+    <Tarjeta titulo="Vacunas y desparasitaciones por vencer">
+      {lista.length === 0 ? (
+        <p className="text-sm text-muted">Ningún refuerzo vence en los próximos 14 días.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {lista.slice(0, 8).map((r) => (
+            <li key={`${r.animalId}-${r.tipo}-${r.producto}`} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <Link href={`/animales/${r.animalId}/medica`} className="block truncate font-medium hover:underline">
+                  {r.animal}
+                </Link>
+                <p className="text-xs text-muted">
+                  {r.producto ?? TIPO_EVENTO[r.tipo]} · {fecha(r.proximaFecha)}
+                </p>
+              </div>
+              <EstadoRefuerzo proximaFecha={r.proximaFecha} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {lista.length > 8 && <p className="mt-2 text-xs text-muted">Y {lista.length - 8} más.</p>}
     </Tarjeta>
   );
 }

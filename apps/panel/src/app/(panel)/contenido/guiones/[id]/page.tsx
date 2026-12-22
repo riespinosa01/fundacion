@@ -7,7 +7,7 @@ import { fichaGuion } from "@/lib/dominio/contenido";
 import { ESTADO_ANIMAL, ESTADO_GUION, OBJETIVO_GUION, TONO_GUION, esUuid, fecha } from "@/lib/formato";
 import { Formulario } from "@/components/formulario";
 import { Badge, Campo, CampoTexto, Casilla, PageHeader, Tarjeta } from "@/components/ui";
-import { cambiarEstadoGuion, registrarResultado, responderGuion } from "../acciones";
+import { cambiarEstadoGuion, registrarResultado, responderGuion } from "../../acciones";
 
 export const metadata: Metadata = { title: "Guion" };
 export const dynamic = "force-dynamic";
@@ -40,7 +40,7 @@ export default async function FichaGuion({ params }: { params: Promise<{ id: str
     <>
       <PageHeader
         titulo={g.titulo}
-        volver={{ href: "/guiones", texto: "Guiones" }}
+        volver={{ href: "/contenido", texto: "Guiones" }}
         descripcion={
           <span className="flex flex-wrap items-center gap-2 text-sm">
             <Badge tono={TONO_GUION[g.estado]}>{ESTADO_GUION[g.estado]}</Badge>

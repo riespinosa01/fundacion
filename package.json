@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "npm -w @fundacion/web run dev",
     "dev:panel": "npm -w @fundacion/panel run dev",
+    "storage:local": "node apps/panel/scripts/storage-local.mjs",
     "build": "npm -w @fundacion/web run build",
     "build:panel": "npm -w @fundacion/panel run build",
     "typecheck": "tsc -p packages/db --noEmit && npm -w @fundacion/web run typecheck && npm -w @fundacion/panel run typecheck"

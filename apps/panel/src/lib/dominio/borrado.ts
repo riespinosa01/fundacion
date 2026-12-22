@@ -3,6 +3,7 @@ import { and, eq, gte, inArray, isNull, ne, or, sql, type SQL } from "drizzle-or
 import { z } from "zod";
 import { db, schema, type DbOTx } from "../db";
 import { auditar } from "../auditoria";
+import { borrarArchivos } from "../storage";
 import { ADOPCION_ABIERTA, CATEGORIA_GASTO, dinero, fecha as fechaTexto } from "../formato";
 import { type Actor, ErrorDominio, exigir, hoyQuito, validar } from "./base";
 
@@ -253,6 +254,11 @@ export async function borrarAnimal(actor: Actor, datos: unknown) {
       ];
       await tx.delete(an).where(eq(an.id, d.id));
       await auditar(tx, actor.id, "delete", "animales", d.id, { ...a, eventos, estancias, fichaMedica, tratamientos, pesos, medios, costosPrevistos, pedidosHogar, traslados });
+      // Al final: si Storage falla, la base se deshace y se puede reintentar.
+      await borrarArchivos(medios.map((x) => x.rutaStorage)).catch((e) => {
+        console.error("[borrado] fotos", e);
+        throw new ErrorDominio("No se pudieron borrar sus fotos. No se cambió nada; inténtalo otra vez.");
+      });
     }),
   );
 }

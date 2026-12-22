@@ -9,7 +9,8 @@ insert into usuarios (id, email, nombre, roles) values
   ('00000000-0000-4000-8000-000000000001', 'admin@ejemplo.org', 'Andrea Admin', '{admin}'),
   ('00000000-0000-4000-8000-000000000002', 'coordinacion@ejemplo.org', 'Carla Coordinación', '{coordinacion}'),
   ('00000000-0000-4000-8000-000000000003', 'finanzas@ejemplo.org', 'Fernando Finanzas', '{finanzas}'),
-  ('00000000-0000-4000-8000-000000000004', 'voluntariado@ejemplo.org', 'Valeria Voluntaria', '{voluntariado}')
+  ('00000000-0000-4000-8000-000000000004', 'voluntariado@ejemplo.org', 'Valeria Voluntaria', '{voluntariado}'),
+  ('00000000-0000-4000-8000-000000000005', 'contenido@ejemplo.org', 'Paula Contenido', '{contenido}')
 on conflict (email) do nothing;
 
 -- Personas

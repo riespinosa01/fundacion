@@ -261,3 +261,32 @@ export function dineroCorto(centavos: number | null | undefined): string {
   const t = Math.abs(v).toLocaleString("es-EC", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
   return v < 0 ? `−${t}` : t;
 }
+
+// ─── Contenido ──────────────────────────────────────────────────────────────
+
+export const OBJETIVO_GUION: Record<string, string> = {
+  presentar: "Presentar",
+  hogar_temporal: "Hogar temporal",
+  adopcion: "Adopción",
+  recaudar: "Recaudar",
+  celebrar: "Celebrar",
+};
+export const ESTADO_GUION: Record<string, string> = {
+  sugerido: "Sugerido",
+  grabado: "Grabado",
+  publicado: "Publicado",
+  descartado: "Descartado",
+};
+export const TONO_GUION: Record<string, "info" | "alerta" | "exito" | "apagado"> = {
+  sugerido: "alerta",
+  grabado: "info",
+  publicado: "exito",
+  descartado: "apagado",
+};
+/** Solo una persona mueve un guion. */
+export const SIGUIENTES_GUION: Record<string, readonly string[]> = {
+  sugerido: ["grabado", "publicado", "descartado"],
+  grabado: ["publicado", "descartado"],
+  publicado: [],
+  descartado: ["sugerido"],
+};

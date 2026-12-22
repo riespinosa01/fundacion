@@ -15,12 +15,14 @@ const FICHA: Record<string, string> = {
   personas: "/personas",
   usuarios: "/usuarios",
   solicitudes_adopcion: "/adopciones",
+  guiones: "/guiones",
 };
 const LISTA: Record<string, string> = {
   gastos: "/finanzas/movimientos",
   pagos: "/finanzas/movimientos",
   costos_previstos: "/finanzas/costos",
   metas: "/finanzas/metas",
+  aprendizajes_contenido: "/guiones/aprendizajes",
 };
 const IGNORAR = new Set(["updatedAt", "createdAt"]);
 

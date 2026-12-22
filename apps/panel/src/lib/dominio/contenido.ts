@@ -198,7 +198,7 @@ export async function crearGuion(actor: Actor, datos: unknown, origen: string) {
     await auditar(tx, actor.id, "insert", "guiones", f.id, null, f);
     return f;
   });
-  return { ...fila, url: `${origen.replace(/\/$/, "")}/guiones/${fila.id}` };
+  return { ...fila, url: `${origen.replace(/\/$/, "")}/contenido/guiones/${fila.id}` };
 }
 
 export const CambioGuion = Cuerpo.extend({ id: z.uuid() });

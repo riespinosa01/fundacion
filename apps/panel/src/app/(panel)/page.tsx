@@ -208,7 +208,7 @@ async function Traslados() {
 async function Guiones({ usuario }: { usuario: UsuarioActual }) {
   const lista = await listarGuiones(usuario, { estado: "sugerido", limite: 6 });
   return (
-    <Tarjeta titulo="Guiones por grabar" acciones={<Link href="/guiones" className="text-sm text-primary hover:underline">Ver todos</Link>}>
+    <Tarjeta titulo="Guiones por grabar" acciones={<Link href="/contenido" className="text-sm text-primary hover:underline">Ver todos</Link>}>
       {lista.length === 0 ? (
         <p className="text-sm text-muted">No hay guiones por grabar.</p>
       ) : (
@@ -216,7 +216,7 @@ async function Guiones({ usuario }: { usuario: UsuarioActual }) {
           {lista.map((x) => (
             <li key={x.id} className="flex items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
-                <Link href={`/guiones/${x.id}`} className="block truncate font-medium hover:underline">
+                <Link href={`/contenido/guiones/${x.id}`} className="block truncate font-medium hover:underline">
                   {x.titulo}
                 </Link>
                 <p className="truncate text-xs text-muted">{[x.animal, x.motivo].filter(Boolean).join(" · ") || "General"}</p>

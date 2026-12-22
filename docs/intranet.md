@@ -18,7 +18,7 @@ Back office de la fundación en un subdominio propio (p. ej. `panel.<dominio>`).
 | Adopciones | Embudo por estado (recibida → en revisión → entrevista → visita → aprobada), solicitudes cerradas, registrar a mano las que llegan por WhatsApp o redes, ficha con respuestas del formulario, responsable, notas e historial. Aprobar reserva al animal; concretar lo marca adoptado, cierra su estancia y cancela sus costos mensuales; devolver lo deja otra vez a cargo. Seguimientos a los 3, 15, 30 y 90 días de la entrega | `adopciones:ver` / `adopciones:editar` |
 | Personas | Lista por rol, ficha (roles, contacto, hogar temporal, animales en su casa, adopciones, donaciones, reembolsos), crear, editar y borrar o archivar | `personas:ver` / `personas:editar` / `personas:contacto` |
 | Finanzas | Resumen (disponible, costo mensual, ingreso recurrente, punto de equilibrio, reserva, capacidad para más animales), prioridad de financiamiento por animal, libro de movimientos con autor de cada registro (los gastos se pueden borrar), costos previstos y metas. Ver `docs/finanzas.md` | `dinero:ver` / `dinero:editar` |
-| Guiones | Guiones de video que sugiere el agente de contenido: responder sus preguntas, marcarlos como grabados, publicados o descartados y anotar cómo les fue. "Lo que funciona" guarda los videos de referencia y el estilo de quien graba; el agente lo lee antes de escribir | `contenido:ver` / `contenido:editar` |
+| Contenido | Guiones de video que sugiere el agente de contenido: responder sus preguntas, marcarlos como grabados, publicados o descartados y anotar cómo les fue. "Lo que funciona" guarda los videos de referencia y el estilo de quien graba; el agente lo lee antes de escribir | `contenido:ver` / `contenido:editar` |
 | Rifas | Crear, vender números (elegidos, al azar o siguientes), confirmar pagos, tablero público sin contactos, importar de la hoja y registrar el sorteo. Ver `docs/rifas.md` | `rifas:ver` / `rifas:editar` |
 | Usuarios | Dar acceso por correo, asignar roles, desactivar; crear agentes de IA y sus claves de MCP, borrarlos o archivarlos | `usuarios:administrar` |
 | Auditoría | Últimos 200 cambios: quién (persona o agente), qué y cuándo | `auditoria:ver` |
@@ -50,9 +50,18 @@ Animales, personas, agentes de IA y gastos tienen un botón **Borrar**. Antes de
 
 `/f/<token>` se abre sin sesión (como el tablero público de rifas, `/r/<slug>`): el token (aleatorio, 24 bytes) es la autorización. En la base queda solo su SHA-256, así que el enlace se muestra una sola vez al crearlo. Vence solo, se revoca desde la ficha médica y cuenta cuántas veces se abrió. No muestra historia, dinero ni datos de personas, salvo el contacto del hogar si se marcó al crearlo.
 
+## Menú
+
+Tres grupos según para qué sirven: **Día a día** (Animales, Adopciones, Personas), **Fondos y difusión** (Contenido, Rifas, Finanzas) y **Administración** al pie (Usuarios, Auditoría). Se define en `MENU`, en `src/app/(panel)/layout.tsx`.
+
+- En el menú van áreas de trabajo. Lo que es parte de un área (guiones, movimientos, metas) va como pestaña dentro de ella.
+- Hogares y traslados y WhatsApp irán en Día a día; Publicaciones, como pestaña de Contenido.
+- Quien ve menos de seis opciones no ve los títulos de grupo.
+- El número junto a una sección es lo que espera a que esa persona actúe: solicitudes de adopción recibidas y guiones por grabar.
+
 ## Móvil
 
-El panel se usa sobre todo desde el teléfono. En pantallas angostas el menú es una barra inferior (Inicio, Animales, Adopciones, Personas y "Más" con el resto, la cuenta y Salir), las pestañas se desplazan a lo ancho y ninguna página se desborda. Al tocar una página nueva hay que revisarla a 375 px de ancho.
+El panel se usa sobre todo desde el teléfono. En pantallas angostas el menú es una barra inferior con hasta cuatro secciones según el rol y "Más" con el resto, la cuenta y Salir, las pestañas se desplazan a lo ancho y ninguna página se desborda. Al tocar una página nueva hay que revisarla a 375 px de ancho.
 
 ## Agentes de IA (MCP)
 

@@ -9,8 +9,8 @@ import * as contenido from "@/lib/dominio/contenido";
 async function correr(fn: (a: Actor) => Promise<unknown>, ok: string): Promise<Resultado> {
   const r = await conActor(fn);
   if (!r.ok) return { error: r.error };
-  revalidatePath("/guiones", "layout");
-  revalidatePath("/");
+  // Desde la raíz: también cambian el número del menú y el inicio.
+  revalidatePath("/", "layout");
   return { ok };
 }
 

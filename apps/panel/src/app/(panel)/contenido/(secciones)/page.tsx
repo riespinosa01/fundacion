@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requerirPermiso } from "@/lib/sesion";
 import { listarGuiones } from "@/lib/dominio/contenido";
 import { ESTADO_GUION, OBJETIVO_GUION, fecha } from "@/lib/formato";
-import { Badge, BotonLink, PageHeader, Vacio } from "@/components/ui";
+import { Badge, Vacio } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Guiones" };
 export const dynamic = "force-dynamic";
@@ -18,16 +18,11 @@ export default async function Guiones({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader
-        titulo="Guiones"
-        descripcion="Ideas de video listas para grabar. Las sugiere el bot de contenido; tú decides cuáles usar."
-        acciones={<BotonLink href="/guiones/aprendizajes" variante="secundario">Lo que funciona</BotonLink>}
-      />
       <nav aria-label="Estado" className="mb-5 flex flex-wrap gap-2">
         {Object.entries(PESTANAS).map(([e, texto]) => (
           <Link
             key={e}
-            href={`/guiones?estado=${e}`}
+            href={`/contenido?estado=${e}`}
             aria-current={e === estado ? "page" : undefined}
             className="rounded-full px-3 py-1.5 text-sm font-medium text-muted hover:bg-surface-alt aria-[current=page]:bg-primary aria-[current=page]:text-on-primary"
           >
@@ -43,7 +38,7 @@ export default async function Guiones({ searchParams }: { searchParams: Promise<
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filas.map((x) => (
-            <Link key={x.id} href={`/guiones/${x.id}`} className="block rounded-xl border border-border bg-surface p-4 hover:border-primary/40">
+            <Link key={x.id} href={`/contenido/guiones/${x.id}`} className="block rounded-xl border border-border bg-surface p-4 hover:border-primary/40">
               <div className="mb-2 flex flex-wrap gap-2">
                 <Badge tono="info">{OBJETIVO_GUION[x.objetivo]}</Badge>
                 {x.estado === "sugerido" && x.respuestaPendiente && <Badge tono="apagado">Respuestas enviadas</Badge>}

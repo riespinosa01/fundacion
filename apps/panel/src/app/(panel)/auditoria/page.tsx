@@ -15,7 +15,7 @@ const FICHA: Record<string, string> = {
   personas: "/personas",
   usuarios: "/usuarios",
   solicitudes_adopcion: "/adopciones",
-  guiones: "/guiones",
+  guiones: "/contenido/guiones",
   rifas: "/rifas",
 };
 const LISTA: Record<string, string> = {
@@ -23,7 +23,7 @@ const LISTA: Record<string, string> = {
   pagos: "/finanzas/movimientos",
   costos_previstos: "/finanzas/costos",
   metas: "/finanzas/metas",
-  aprendizajes_contenido: "/guiones/aprendizajes",
+  aprendizajes_contenido: "/contenido/aprendizajes",
   ventas_rifa: "/rifas",
 };
 const IGNORAR = new Set(["updatedAt", "createdAt", "tambien"]);

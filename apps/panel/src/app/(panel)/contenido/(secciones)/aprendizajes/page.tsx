@@ -3,8 +3,8 @@ import { requerirPermiso } from "@/lib/sesion";
 import { listarAprendizajes } from "@/lib/dominio/contenido";
 import { OBJETIVO_GUION } from "@/lib/formato";
 import { BotonEnviar, Formulario } from "@/components/formulario";
-import { Badge, Campo, CampoSelect, CampoTexto, PageHeader, Tarjeta } from "@/components/ui";
-import { archivarAprendizaje, registrarAprendizaje } from "../acciones";
+import { Badge, Campo, CampoSelect, CampoTexto, Tarjeta } from "@/components/ui";
+import { archivarAprendizaje, registrarAprendizaje } from "../../acciones";
 
 export const metadata: Metadata = { title: "Lo que funciona" };
 export const dynamic = "force-dynamic";
@@ -50,11 +50,7 @@ export default async function Aprendizajes() {
 
   return (
     <>
-      <PageHeader
-        titulo="Lo que funciona"
-        descripcion="Los videos que te han servido y cómo te gusta contarlos. El bot lo lee antes de escribir cada guion."
-        volver={{ href: "/guiones", texto: "Guiones" }}
-      />
+      <p className="mb-5 max-w-prose text-muted">Los videos que te han servido y cómo te gusta contarlos. El bot lo lee antes de escribir cada guion.</p>
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <div className="min-w-0 space-y-5">
           <Tarjeta titulo="Videos que funcionaron">

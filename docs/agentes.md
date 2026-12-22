@@ -57,6 +57,7 @@ Empieza siempre por `contexto_fundacion`: trae tus permisos, la fecha de hoy (Am
 | Adopciones | `listar_solicitudes`, `ficha_solicitud`, `seguimientos_pendientes` | `crear_solicitud_adopcion`, `cambiar_estado_solicitud`, `actualizar_solicitud`, `registrar_seguimiento` |
 | Contenido | `contexto_contenido`, `pendientes_guiones`, `listar_guiones`, `ficha_guion` | `crear_guion`, `actualizar_guion`, `registrar_aprendizaje` |
 | Finanzas | `resumen_financiero`, `prioridad_animales`, `movimientos`, `costos_previstos`, `metas` | `registrar_gasto`, `registrar_ingreso`, `crear_costo_previsto`, `cerrar_costo_previsto`, `crear_meta` |
+| Rifas | `listar_rifas`, `ficha_rifa` | `apartar_numeros_rifa` (el pago lo confirma una persona) |
 
 ## Convenciones de datos
 

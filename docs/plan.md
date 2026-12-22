@@ -35,4 +35,7 @@ Documento vivo (fuente de verdad): https://claude.ai/artifact/GZ8sMxYg2XqkEkTeZv
 
 - Nombre de la fundación.
 - Qué ministerio recibe el trámite y si va por SUIOS.
-- Si las rifas necesitan permiso.
+
+## Resuelto
+
+- Rifas: no necesitan permiso en Ecuador, según la consulta de la fundación a su abogado (confirmado el 2026-12-21).

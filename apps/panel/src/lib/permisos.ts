@@ -20,6 +20,8 @@ export const PERMISOS = [
   "adopciones:editar",
   "dinero:ver",
   "dinero:editar",
+  "rifas:ver",
+  "rifas:editar", // crear rifas, vender números, confirmar pagos y registrar el sorteo
   "contenido:ver",
   "contenido:editar",
   "whatsapp:ver",
@@ -39,6 +41,8 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     "personas:contacto",
     "adopciones:ver",
     "adopciones:editar",
+    "rifas:ver",
+    "rifas:editar",
     "whatsapp:ver",
     "whatsapp:enviar",
   ],
@@ -49,8 +53,10 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     "personas:contacto",
     "dinero:ver",
     "dinero:editar",
+    "rifas:ver",
+    "rifas:editar",
   ],
-  contenido: ["animales:ver", "contenido:ver", "contenido:editar"],
+  contenido: ["animales:ver", "rifas:ver", "contenido:ver", "contenido:editar"],
   voluntariado: ["animales:ver"],
 };
 

@@ -12,6 +12,7 @@ const SECCIONES: (ItemNav & { permiso?: Permiso })[] = [
   { href: "/personas", texto: "Personas", permiso: "personas:ver" },
   { href: "/guiones", texto: "Guiones", permiso: "contenido:ver" },
   { href: "/finanzas", texto: "Finanzas", permiso: "dinero:ver" },
+  { href: "/rifas", texto: "Rifas", permiso: "rifas:ver" },
   { href: "/usuarios", texto: "Usuarios", permiso: "usuarios:administrar" },
   { href: "/auditoria", texto: "Auditoría", permiso: "auditoria:ver" },
 ];

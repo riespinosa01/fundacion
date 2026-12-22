@@ -1,14 +1,16 @@
 import type { NextConfig } from "next";
 
-const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
-  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
-  : undefined;
+const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : undefined;
 
 const nextConfig: NextConfig = {
   // El esquema vive en packages/db como TypeScript sin compilar.
   transpilePackages: ["@fundacion/db"],
   images: {
-    remotePatterns: supabaseHost ? [{ protocol: "https", hostname: supabaseHost }] : [],
+    remotePatterns: supabase
+      ? [{ protocol: supabase.protocol === "http:" ? "http" : "https", hostname: supabase.hostname, port: supabase.port, pathname: "/storage/v1/object/public/**" }]
+      : [],
+    // Solo para `npm run storage:local`: Next no optimiza imágenes de esta misma computadora si no se le pide.
+    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development" && supabase?.hostname === "127.0.0.1",
   },
   async headers() {
     return [

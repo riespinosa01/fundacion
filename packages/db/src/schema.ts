@@ -649,9 +649,11 @@ export const rifas = pgTable("rifas", {
     .references(() => campanas.id, { onDelete: "cascade" }),
   precioBoletoCentavos: integer("precio_boleto_centavos").notNull(),
   totalBoletos: integer("total_boletos").notNull(),
-  premio: text("premio").notNull(),
+  /** En desuso: los premios están en `premios_rifa`. Se quita en una migración posterior. */
+  premio: text("premio"),
   fechaSorteo: timestamp("fecha_sorteo", { withTimezone: true }),
   metodoSorteo: text("metodo_sorteo"),
+  /** En desuso: cada premio tiene su número en `premios_rifa`. */
   numeroGanador: integer("numero_ganador"),
   evidenciaUrl: text("evidencia_url"),
   ...timestamps,
@@ -689,6 +691,27 @@ export const ventasRifa = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("ventas_rifa_externo_uq").on(t.rifaId, t.idExterno), index("ventas_rifa_idx").on(t.rifaId, t.estado)],
+).enableRLS();
+
+/** Un premio de la rifa (muchos son donados). El sorteo le pone el número que lo ganó y la venta de ese número. */
+export const premiosRifa = pgTable(
+  "premios_rifa",
+  {
+    id: id(),
+    rifaId: uuid("rifa_id").notNull().references(() => rifas.campanaId, { onDelete: "cascade" }),
+    /** 1 = primer premio. */
+    orden: integer("orden").notNull(),
+    nombre: text("nombre").notNull(),
+    /** Quién lo donó. Sale en el tablero público. */
+    donante: text("donante"),
+    /** Número ganador; vacío hasta el sorteo. */
+    numero: integer("numero"),
+    ventaId: uuid("venta_id").references(() => ventasRifa.id),
+    /** Cuándo se le avisó a quien ganó. */
+    avisadoAt: timestamp("avisado_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("premios_rifa_orden_uq").on(t.rifaId, t.orden), uniqueIndex("premios_rifa_numero_uq").on(t.rifaId, t.numero)],
 ).enableRLS();
 
 /** Un número tomado. Si no hay fila, está libre: el índice único impide venderlo dos veces. */

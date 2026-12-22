@@ -23,7 +23,7 @@ Cada herramienta de escritura tiene un solo dueño. Todos pueden leer lo que su 
 | Dueño | Herramientas |
 | --- | --- |
 | Animales | `cambiar_estado_animal`, `registrar_evento_animal`, `mover_animal`, `actualizar_datos_clinicos`, `registrar_tratamiento`, `terminar_tratamiento`, `registrar_peso`, `crear_enlace_ficha_medica` |
-| Adopciones | `crear_solicitud_adopcion`, `cambiar_estado_solicitud`, `actualizar_solicitud`, `registrar_seguimiento` |
+| Adopciones | `crear_persona`, `crear_solicitud_adopcion`, `cambiar_estado_solicitud`, `actualizar_solicitud`, `registrar_seguimiento` |
 | Finanzas | `registrar_gasto`, `registrar_ingreso`, `crear_costo_previsto`, `cerrar_costo_previsto`, `crear_meta`, `apartar_numeros_rifa` |
 | Contenido | `crear_guion`, `actualizar_guion`, `registrar_aprendizaje` |
 | Maestro, Auditor | Ninguna |

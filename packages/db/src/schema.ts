@@ -203,6 +203,12 @@ export const estadoPublicacion = pgEnum("estado_publicacion", [
   "publicada",
   "fallida",
 ]);
+/** Qué busca un guion de video. Uno solo por guion. */
+export const objetivoGuion = pgEnum("objetivo_guion", ["presentar", "hogar_temporal", "adopcion", "recaudar", "celebrar"]);
+/** sugerido: lo dejó un bot (o una persona) y espera a que alguien lo grabe. */
+export const estadoGuion = pgEnum("estado_guion", ["sugerido", "grabado", "publicado", "descartado"]);
+/** referencia: un video que funcionó. preferencia: una regla de estilo de quien graba. */
+export const tipoAprendizaje = pgEnum("tipo_aprendizaje", ["referencia", "preferencia"]);
 export const direccionMensaje = pgEnum("direccion_mensaje", ["entrante", "saliente"]);
 export const estadoConversacion = pgEnum("estado_conversacion", ["abierta", "pendiente", "cerrada"]);
 /** Roles del panel interno. Un usuario puede tener varios. */
@@ -872,6 +878,63 @@ export const publicaciones = pgTable(
   },
   (t) => [index("publicaciones_estado_idx").on(t.estado, t.programadaPara)],
 ).enableRLS();
+
+/**
+ * Guiones de video sugeridos (casi siempre por el agente de contenido) para que
+ * los grabe una persona. Guarda también lo que ella hizo con el guion: sus
+ * respuestas, lo que dijo de verdad y cómo le fue. De ahí aprende el agente.
+ */
+export const guiones = pgTable(
+  "guiones",
+  {
+    id: id(),
+    animalId: uuid("animal_id").references(() => animales.id),
+    objetivo: objetivoGuion("objetivo").notNull(),
+    estado: estadoGuion("estado").notNull().default("sugerido"),
+    titulo: text("titulo").notNull(),
+    /** Por qué se sugiere ahora: "animal nuevo", "14 días sin solicitudes"… */
+    motivo: text("motivo"),
+    ganchos: text("ganchos").array().notNull().default([]),
+    escenas: jsonb("escenas").$type<{ segundos: string; seVe: string; dice: string; enPantalla?: string | null }[]>().notNull().default([]),
+    tomas: text("tomas").array().notNull().default([]),
+    textoPublicacion: text("texto_publicacion"),
+    historias: text("historias").array().notNull().default([]),
+    porConfirmar: text("por_confirmar").array().notNull().default([]),
+    preguntas: text("preguntas").array().notNull().default([]),
+    respuestas: text("respuestas"),
+    /** true: hay respuestas que el agente todavía no incorporó al guion. */
+    respuestaPendiente: boolean("respuesta_pendiente").notNull().default(false),
+    /** Lo que se dijo o cambió al grabar. */
+    versionFinal: text("version_final"),
+    enlacePublicado: text("enlace_publicado"),
+    publicadoAt: timestamp("publicado_at", { withTimezone: true }),
+    resultados: text("resultados"),
+    motivoDescarte: text("motivo_descarte"),
+    /** Id de la bitácora de agentes (T-AAAAMMDD-NN). */
+    tarea: text("tarea"),
+    creadoPor: uuid("creado_por").references(() => usuarios.id),
+    ...timestamps,
+  },
+  (t) => [index("guiones_estado_idx").on(t.estado, t.createdAt), index("guiones_animal_idx").on(t.animalId)],
+).enableRLS();
+
+/** Lo que le funciona a quien graba. El agente lo lee antes de escribir cada guion. */
+export const aprendizajesContenido = pgTable("aprendizajes_contenido", {
+  id: id(),
+  tipo: tipoAprendizaje("tipo").notNull(),
+  titulo: text("titulo").notNull(),
+  /** Referencia: qué dice el video. Preferencia: la regla. */
+  contenido: text("contenido").notNull(),
+  porQue: text("por_que"),
+  resultados: text("resultados"),
+  enlace: text("enlace"),
+  objetivo: objetivoGuion("objetivo"),
+  /** Guion del que salió, si salió de uno. */
+  guionId: uuid("guion_id").references(() => guiones.id),
+  activo: boolean("activo").notNull().default(true),
+  registradoPor: uuid("registrado_por").references(() => usuarios.id),
+  ...timestamps,
+}).enableRLS();
 
 export const publicacionMedios = pgTable(
   "publicacion_medios",

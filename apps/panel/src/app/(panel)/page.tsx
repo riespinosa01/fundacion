@@ -8,6 +8,7 @@ import { ADOPCION_ABIERTA, ESTADO_ADOPCION, ESTADO_ANIMAL, TONO_ADOPCION, TIPO_E
 import { Badge, PageHeader, Tarjeta } from "@/components/ui";
 import { EstadoRefuerzo } from "@/components/salud";
 import { refuerzosPendientes } from "@/lib/dominio/salud";
+import { listarGuiones } from "@/lib/dominio/contenido";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function Inicio() {
         {p.has("adopciones:ver") && <Seguimientos />}
         {p.has("animales:ver") && <Traslados />}
         {p.has("animales:ver") && <Refuerzos usuario={usuario} />}
+        {p.has("contenido:ver") && <Guiones usuario={usuario} />}
         {p.has("dinero:ver") && <Dinero />}
       </div>
     </>
@@ -195,6 +197,31 @@ async function Traslados() {
                 </p>
               </div>
               <Badge tono={f.estado === "confirmado" ? "exito" : "alerta"}>{f.estado === "confirmado" ? "Confirmado" : "Pendiente"}</Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Tarjeta>
+  );
+}
+
+async function Guiones({ usuario }: { usuario: UsuarioActual }) {
+  const lista = await listarGuiones(usuario, { estado: "sugerido", limite: 6 });
+  return (
+    <Tarjeta titulo="Guiones por grabar" acciones={<Link href="/guiones" className="text-sm text-primary hover:underline">Ver todos</Link>}>
+      {lista.length === 0 ? (
+        <p className="text-sm text-muted">No hay guiones por grabar.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {lista.map((x) => (
+            <li key={x.id} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <Link href={`/guiones/${x.id}`} className="block truncate font-medium hover:underline">
+                  {x.titulo}
+                </Link>
+                <p className="truncate text-xs text-muted">{[x.animal, x.motivo].filter(Boolean).join(" · ") || "General"}</p>
+              </div>
+              {x.preguntas > 0 && !x.respuestaPendiente && <Badge tono="alerta">Te pregunta algo</Badge>}
             </li>
           ))}
         </ul>

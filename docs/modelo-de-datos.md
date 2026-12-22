@@ -9,7 +9,7 @@ Esquema: `packages/db/src/schema.ts`. Migraciones: `supabase/migrations/` (39 ta
 - **Personas:** `personas` (una sola tabla), `persona_roles`, `hogares_temporales`, `disponibilidades`.
 - **Coordinación:** `pedidos_hogar`, `respuestas_pedido`, `traslados`, `solicitudes_adopcion`.
 - **Dinero:** `campanas`, `rifas`, `boletos`, `pagos`, `suscripciones`, `tarjetas`, `gastos`, `reembolsos`.
-- **Contenido y difusión:** `publicaciones`, `publicacion_medios`, `enlaces`, `aliados`, `redes_persona`, `solicitudes_apoyo`.
+- **Contenido y difusión:** `guiones`, `aprendizajes_contenido` (lo que le funciona a quien graba), `publicaciones`, `publicacion_medios`, `enlaces`, `aliados`, `redes_persona`, `solicitudes_apoyo`.
 - **WhatsApp:** `plantillas_whatsapp`, `conversaciones`, `mensajes`.
 - **Sistema:** `fundacion`, `usuarios`, `auditoria`.
 

@@ -18,6 +18,7 @@ Back office de la fundación en un subdominio propio (p. ej. `panel.<dominio>`).
 | Adopciones | Embudo por estado (recibida → en revisión → entrevista → visita → aprobada), solicitudes cerradas, registrar a mano las que llegan por WhatsApp o redes, ficha con respuestas del formulario, responsable, notas e historial. Aprobar reserva al animal; concretar lo marca adoptado, cierra su estancia y cancela sus costos mensuales; devolver lo deja otra vez a cargo. Seguimientos a los 3, 15, 30 y 90 días de la entrega | `adopciones:ver` / `adopciones:editar` |
 | Personas | Lista por rol, ficha (roles, contacto, hogar temporal, animales en su casa, adopciones, donaciones, reembolsos), crear, editar y borrar o archivar | `personas:ver` / `personas:editar` / `personas:contacto` |
 | Finanzas | Resumen (disponible, costo mensual, ingreso recurrente, punto de equilibrio, reserva, capacidad para más animales), prioridad de financiamiento por animal, libro de movimientos con autor de cada registro (los gastos se pueden borrar), costos previstos y metas. Ver `docs/finanzas.md` | `dinero:ver` / `dinero:editar` |
+| Guiones | Guiones de video que sugiere el agente de contenido: responder sus preguntas, marcarlos como grabados, publicados o descartados y anotar cómo les fue. "Lo que funciona" guarda los videos de referencia y el estilo de quien graba; el agente lo lee antes de escribir | `contenido:ver` / `contenido:editar` |
 | Usuarios | Dar acceso por correo, asignar roles, desactivar; crear agentes de IA y sus claves de MCP, borrarlos o archivarlos | `usuarios:administrar` |
 | Auditoría | Últimos 200 cambios: quién (persona o agente), qué y cuándo | `auditoria:ver` |
 
@@ -31,13 +32,13 @@ Animales, personas, agentes de IA y gastos tienen un botón **Borrar**. Antes de
 
 | | Se borra de verdad | Se archiva | No se puede todavía |
 | --- | --- | --- | --- |
-| Animal | Solo tiene lo suyo: historial, ficha médica, pesos, estancias, costos previstos, pedidos, traslados | Tiene donaciones, gastos, padrinazgos terminados, solicitudes de adopción, campañas o publicaciones | Tiene una adopción en curso o un padrinazgo vigente |
+| Animal | Solo tiene lo suyo: historial, ficha médica, pesos, estancias, costos previstos, pedidos, traslados | Tiene donaciones, gastos, padrinazgos terminados, solicitudes de adopción, campañas, guiones o publicaciones | Tiene una adopción en curso o un padrinazgo vigente |
 | Persona | Solo tiene su ficha, roles y perfiles | Tiene donaciones, gastos, adopciones, animales que rescató o tuvo en casa, traslados o conversaciones | Tiene animales en su casa, una adopción en curso, un padrinazgo vigente o un reembolso pendiente |
 | Agente de IA | Nunca hizo nada | Tiene cambios en la auditoría o registros a su nombre | — |
 | Gasto | Siempre que no esté reembolsado. Si cubría un costo previsto único, ese costo vuelve a estar pendiente | — | Ya se le reembolsó a quien lo pagó |
 
 - **Archivar** saca la ficha de listas, formularios y totales sin tocar el dinero ni el historial. Se encuentra con el filtro "Archivados" (animales y personas) o en "Agentes archivados" (Usuarios), y se deshace con **Restaurar**.
-- Al archivar un animal se cierra su estancia, deja de estar publicado, se revocan los enlaces a su ficha médica y se cancelan sus costos, pedidos y traslados pendientes. Restaurarlo no rehace nada de eso.
+- Al archivar un animal se cierra su estancia, deja de estar publicado, se revocan los enlaces a su ficha médica y se cancelan sus costos, pedidos y traslados pendientes y se descartan sus guiones por grabar. Restaurarlo no rehace nada de eso.
 - Borrar o archivar un agente corta sus claves en el acto. Al restaurarlo vuelve desactivado y sin claves.
 - Los usuarios humanos no se borran: se desactivan.
 - El plan se vuelve a calcular al confirmar: si algo cambió mientras tanto, no se borra nada y se pide revisar otra vez.

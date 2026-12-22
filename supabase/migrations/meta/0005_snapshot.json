@@ -1,5 +1,5 @@
 {
-  "id": "500ef751-89b4-4316-ad9e-3ca03b8bcaeb",
+  "id": "848acc31-786d-438a-9db1-8d45811b80de",
   "prevId": "ba17c0b2-7cf9-4d75-bf40-2d165fbad107",
   "version": "7",
   "dialect": "postgresql",
@@ -345,12 +345,6 @@
           "notNull": true,
           "default": false
         },
-        "archivado_at": {
-          "name": "archivado_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -418,6 +412,130 @@
           "tableTo": "personas",
           "columnsFrom": [
             "hogar_actual_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.aprendizajes_contenido": {
+      "name": "aprendizajes_contenido",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "tipo_aprendizaje",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "titulo": {
+          "name": "titulo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contenido": {
+          "name": "contenido",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "por_que": {
+          "name": "por_que",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resultados": {
+          "name": "resultados",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "enlace": {
+          "name": "enlace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "objetivo": {
+          "name": "objetivo",
+          "type": "objetivo_guion",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "guion_id": {
+          "name": "guion_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "registrado_por": {
+          "name": "registrado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "aprendizajes_contenido_guion_id_guiones_id_fk": {
+          "name": "aprendizajes_contenido_guion_id_guiones_id_fk",
+          "tableFrom": "aprendizajes_contenido",
+          "tableTo": "guiones",
+          "columnsFrom": [
+            "guion_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "aprendizajes_contenido_registrado_por_usuarios_id_fk": {
+          "name": "aprendizajes_contenido_registrado_por_usuarios_id_fk",
+          "tableFrom": "aprendizajes_contenido",
+          "tableTo": "usuarios",
+          "columnsFrom": [
+            "registrado_por"
           ],
           "columnsTo": [
             "id"
@@ -2194,6 +2312,240 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
+    "public.guiones": {
+      "name": "guiones",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "animal_id": {
+          "name": "animal_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "objetivo": {
+          "name": "objetivo",
+          "type": "objetivo_guion",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "estado_guion",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'sugerido'"
+        },
+        "titulo": {
+          "name": "titulo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ganchos": {
+          "name": "ganchos",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "escenas": {
+          "name": "escenas",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "tomas": {
+          "name": "tomas",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "texto_publicacion": {
+          "name": "texto_publicacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "historias": {
+          "name": "historias",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "por_confirmar": {
+          "name": "por_confirmar",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "preguntas": {
+          "name": "preguntas",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "respuestas": {
+          "name": "respuestas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "respuesta_pendiente": {
+          "name": "respuesta_pendiente",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "version_final": {
+          "name": "version_final",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "enlace_publicado": {
+          "name": "enlace_publicado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "publicado_at": {
+          "name": "publicado_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resultados": {
+          "name": "resultados",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_descarte": {
+          "name": "motivo_descarte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tarea": {
+          "name": "tarea",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "guiones_estado_idx": {
+          "name": "guiones_estado_idx",
+          "columns": [
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "guiones_animal_idx": {
+          "name": "guiones_animal_idx",
+          "columns": [
+            {
+              "expression": "animal_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "guiones_animal_id_animales_id_fk": {
+          "name": "guiones_animal_id_animales_id_fk",
+          "tableFrom": "guiones",
+          "tableTo": "animales",
+          "columnsFrom": [
+            "animal_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "guiones_creado_por_usuarios_id_fk": {
+          "name": "guiones_creado_por_usuarios_id_fk",
+          "tableFrom": "guiones",
+          "tableTo": "usuarios",
+          "columnsFrom": [
+            "creado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
     "public.hogares_temporales": {
       "name": "hogares_temporales",
       "schema": "",
@@ -3367,12 +3719,6 @@
         "notas": {
           "name": "notas",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "archivado_at": {
-          "name": "archivado_at",
-          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -5259,12 +5605,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "archivado_at": {
-          "name": "archivado_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -5437,6 +5777,16 @@
         "cancelado"
       ]
     },
+    "public.estado_guion": {
+      "name": "estado_guion",
+      "schema": "public",
+      "values": [
+        "sugerido",
+        "grabado",
+        "publicado",
+        "descartado"
+      ]
+    },
     "public.estado_pago": {
       "name": "estado_pago",
       "schema": "public",
@@ -5543,6 +5893,17 @@
         "reserva_meses"
       ]
     },
+    "public.objetivo_guion": {
+      "name": "objetivo_guion",
+      "schema": "public",
+      "values": [
+        "presentar",
+        "hogar_temporal",
+        "adopcion",
+        "recaudar",
+        "celebrar"
+      ]
+    },
     "public.prioridad": {
       "name": "prioridad",
       "schema": "public",
@@ -5632,6 +5993,14 @@
         "marca",
         "veterinaria",
         "otro"
+      ]
+    },
+    "public.tipo_aprendizaje": {
+      "name": "tipo_aprendizaje",
+      "schema": "public",
+      "values": [
+        "referencia",
+        "preferencia"
       ]
     },
     "public.tipo_campana": {

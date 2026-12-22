@@ -30,6 +30,7 @@ const ph = schema.pedidosHogar;
 const su = schema.suscripciones;
 const so = schema.solicitudesAdopcion;
 const en = schema.enlacesFichaMedica;
+const gu = schema.guiones;
 
 const PADRINAZGO_VIGENTE = ["pendiente", "activa", "en_pausa"] as const;
 const TRASLADO_PENDIENTE = ["pendiente", "confirmado"] as const;
@@ -106,6 +107,8 @@ async function planAnimal(tx: DbOTx, a: typeof an.$inferSelect): Promise<Plan> {
       or ${g.costoPrevistoId} in (select c.id from ${cp} c where c.animal_id = ${id})`,
     campanas: sql`${schema.campanas} where ${eq(schema.campanas.animalId, id)}`,
     publicaciones: sql`${schema.publicaciones} where ${eq(schema.publicaciones.animalId, id)}`,
+    guiones: sql`${gu} where ${eq(gu.animalId, id)}`,
+    guionesPorGrabar: sql`${gu} where ${and(eq(gu.animalId, id), eq(gu.estado, "sugerido"))}`,
     apoyos: sql`${schema.solicitudesApoyo} where ${eq(schema.solicitudesApoyo.animalId, id)}`,
     mensajes: sql`${schema.mensajes} m join ${ph} p on p.id = m.pedido_hogar_id where p.animal_id = ${id}`,
     fotosEnUso: sql`${schema.medios} m where m.animal_id = ${id} and (
@@ -151,6 +154,7 @@ async function planAnimal(tx: DbOTx, a: typeof an.$inferSelect): Promise<Plan> {
     [n.adopciones, "solicitud de adopción", "solicitudes de adopción"],
     [n.campanas, "campaña", "campañas"],
     [n.publicaciones, "publicación", "publicaciones"],
+    [n.guiones, "guion de video", "guiones de video"],
     [n.apoyos, "pedido de apoyo", "pedidos de apoyo"],
     [n.mensajes, "mensaje de WhatsApp", "mensajes de WhatsApp"],
     [n.fotosEnUso, "foto usada en otro registro", "fotos usadas en otros registros"],
@@ -169,6 +173,7 @@ async function planAnimal(tx: DbOTx, a: typeof an.$inferSelect): Promise<Plan> {
           [n.costosPendientes, "costo previsto pendiente se cancela", "costos previstos pendientes se cancelan"],
           [n.pedidosAbiertos, "pedido de hogar abierto se cancela", "pedidos de hogar abiertos se cancelan"],
           [n.trasladosPendientes, "traslado pendiente se cancela", "traslados pendientes se cancelan"],
+          [n.guionesPorGrabar, "guion por grabar se descarta", "guiones por grabar se descartan"],
         ),
       ],
     };
@@ -224,11 +229,12 @@ export async function borrarAnimal(actor: Actor, datos: unknown) {
         const costos = await tx.update(cp).set({ estado: "cancelado", updatedAt: ahora }).where(and(eq(cp.animalId, d.id), eq(cp.estado, "pendiente"))).returning({ id: cp.id });
         const pedidos = await tx.update(ph).set({ estado: "cancelado", updatedAt: ahora }).where(and(eq(ph.animalId, d.id), eq(ph.estado, "abierto"))).returning({ id: ph.id });
         const traslados = await tx.update(tl).set({ estado: "cancelado", updatedAt: ahora }).where(and(eq(tl.animalId, d.id), inArray(tl.estado, [...TRASLADO_PENDIENTE]))).returning({ id: tl.id });
+        const guiones = await tx.update(gu).set({ estado: "descartado", motivoDescarte: "Se archivó la ficha del animal.", updatedAt: ahora }).where(and(eq(gu.animalId, d.id), eq(gu.estado, "sugerido"))).returning({ id: gu.id });
         const [despues] = await tx.update(an).set({ archivadoAt: ahora, publicado: false, hogarActualId: null, updatedAt: ahora }).where(eq(an.id, d.id)).returning();
         const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
         await auditar(tx, actor.id, "archivar", "animales", d.id, a, {
           ...despues,
-          tambien: { enlacesRevocados: ids(enlaces), costosCancelados: ids(costos), pedidosCancelados: ids(pedidos), trasladosCancelados: ids(traslados) },
+          tambien: { enlacesRevocados: ids(enlaces), costosCancelados: ids(costos), pedidosCancelados: ids(pedidos), trasladosCancelados: ids(traslados), guionesDescartados: ids(guiones) },
         });
         return;
       }
@@ -441,6 +447,8 @@ async function planAgente(tx: DbOTx, u: typeof us.$inferSelect): Promise<Plan> {
     gastos: por(sql`${g}`, "registrado_por"),
     costos: por(sql`${cp}`, "registrado_por"),
     metas: por(sql`${schema.metas}`, "registrado_por"),
+    guiones: por(sql`${gu}`, "creado_por"),
+    aprendizajes: por(sql`${schema.aprendizajesContenido}`, "registrado_por"),
     publicaciones: por(sql`${schema.publicaciones}`, "aprobada_por"),
     conversaciones: por(sql`${schema.conversaciones}`, "asignada_a"),
     mensajes: por(sql`${schema.mensajes}`, "aprobado_por"),

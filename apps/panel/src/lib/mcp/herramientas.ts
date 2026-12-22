@@ -7,6 +7,7 @@ import { ADOPCION_ABIERTA, EVENTOS_CON_REFUERZO, EVENTOS_MANUALES, SEGUIMIENTOS_
 import { type Actor, exigir, hoyQuito } from "../dominio/base";
 import * as adopciones from "../dominio/adopciones";
 import * as animales from "../dominio/animales";
+import * as contenido from "../dominio/contenido";
 import * as finanzas from "../dominio/finanzas";
 import * as personas from "../dominio/personas";
 import * as salud from "../dominio/salud";
@@ -294,6 +295,74 @@ export const HERRAMIENTAS: Herramienta[] = [
     lectura: false,
     entrada: adopciones.NuevoSeguimiento,
     ejecutar: async (a, x) => (await adopciones.registrarSeguimiento(a, x)).evento,
+  },
+
+  // ─── Contenido ───
+  {
+    nombre: "contexto_contenido",
+    titulo: "Lo que funciona en los videos",
+    descripcion:
+      "Preferencias de quien graba, videos que le funcionaron y qué pasó con los últimos guiones (lo sugerido, lo que dijo de verdad, resultados o por qué lo descartó). Léelo SIEMPRE antes de escribir o corregir un guion.",
+    permisos: ["contenido:ver"],
+    lectura: true,
+    entrada: Vacio,
+    ejecutar: (a) => contenido.contextoContenido(a),
+  },
+  {
+    nombre: "pendientes_guiones",
+    titulo: "Trabajo pendiente de guiones",
+    descripcion: "Animales sin guion, guiones por grabar, respuestas por incorporar, publicados hace 7 días sin resultados y cupos disponibles.",
+    permisos: ["contenido:ver"],
+    lectura: true,
+    entrada: Vacio,
+    ejecutar: (a) => contenido.pendientesGuiones(a),
+  },
+  {
+    nombre: "listar_guiones",
+    titulo: "Listar guiones",
+    descripcion: "Por estado (sugerido, grabado, publicado, descartado) o animal.",
+    permisos: ["contenido:ver"],
+    lectura: true,
+    entrada: contenido.FiltroGuiones,
+    ejecutar: (a, x) => contenido.listarGuiones(a, x),
+  },
+  {
+    nombre: "ficha_guion",
+    titulo: "Un guion completo",
+    descripcion: "Todo el guion, con las preguntas y las respuestas de quien graba.",
+    permisos: ["contenido:ver"],
+    lectura: true,
+    entrada: PorId,
+    ejecutar: (a, x) => contenido.fichaGuion(a, String(x.id)),
+  },
+  {
+    nombre: "crear_guion",
+    titulo: "Sugerir un guion",
+    descripcion:
+      "Deja un guion como sugerido en el panel y devuelve su url para avisar a quien graba. Uno por grabar por animal y máximo 5 en total. Una persona decide si se graba, se publica o se descarta.",
+    permisos: ["contenido:editar"],
+    lectura: false,
+    entrada: contenido.NuevoGuion,
+    ejecutar: async (a, x) => contenido.crearGuion(a, x, await origenPanel()),
+  },
+  {
+    nombre: "actualizar_guion",
+    titulo: "Corregir un guion sugerido",
+    descripcion: "Reemplaza TODO el contenido (lee antes ficha_guion) y da por incorporadas las respuestas. Solo mientras siga sugerido.",
+    permisos: ["contenido:editar"],
+    lectura: false,
+    entrada: contenido.CambioGuion,
+    ejecutar: (a, x) => contenido.actualizarGuion(a, x),
+  },
+  {
+    nombre: "registrar_aprendizaje",
+    titulo: "Guardar lo que funciona",
+    descripcion:
+      "Un video que funcionó (referencia) o una regla de estilo (preferencia) que dijo quien graba. No guardes suposiciones tuyas. Revisa contexto_contenido para no repetir.",
+    permisos: ["contenido:editar"],
+    lectura: false,
+    entrada: contenido.NuevoAprendizaje,
+    ejecutar: (a, x) => contenido.registrarAprendizaje(a, x),
   },
 
   // ─── Finanzas ───

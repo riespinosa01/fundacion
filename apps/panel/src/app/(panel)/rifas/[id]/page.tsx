@@ -5,11 +5,11 @@ import { requerirPermiso } from "@/lib/sesion";
 import { fichaRifa, listarRifas } from "@/lib/dominio/rifas";
 import { origenPanel } from "@/lib/origen";
 import { dinero, fecha, fechaHora } from "@/lib/formato";
-import { CANAL_VENTA, ESTADO_RIFA, ESTADO_VENTA, TONO_RIFA, TONO_VENTA, listaNumeros, mensajeVenta, numeroRifa } from "@/lib/rifas";
+import { MAX_PREMIOS, CANAL_VENTA, ESTADO_RIFA, ESTADO_VENTA, TONO_RIFA, TONO_VENTA, listaNumeros, mensajeGanador, mensajeVenta, numeroRifa, resumenPremios } from "@/lib/rifas";
 import { Formulario } from "@/components/formulario";
 import { TableroRifa } from "@/components/tablero-rifa";
 import { Badge, BotonLink, Campo, CampoSelect, CampoTexto, Casilla, PageHeader, Tarjeta, botonClases } from "@/components/ui";
-import { abrirVenta, anularVenta, confirmarPago, importarVentas, registrarSorteo, registrarVenta } from "../acciones";
+import { abrirVenta, anularVenta, confirmarPago, guardarEvidencia, importarVentas, marcarAvisado, registrarVenta, sortear } from "../acciones";
 
 export const metadata: Metadata = { title: "Rifa" };
 export const dynamic = "force-dynamic";
@@ -26,7 +26,9 @@ export default async function FichaRifa({ params }: { params: Promise<{ id: stri
   const contacto = usuario.permisos.has("personas:contacto");
   const vender = editar && rifa.estado === "activa";
   const libres = rifa.total - tomados.length;
-  const ganadora = rifa.numeroGanador ? ventas.find((x) => x.estado === "pagada" && x.numeros.includes(rifa.numeroGanador!)) : undefined;
+  const gestiona = usuario.permisos.has("rifas:editar");
+  const ganadores = rifa.premios.flatMap((x) => (x.numero ? [{ ...x, numero: x.numero, venta: ventas.find((y) => y.id === x.ventaId) }] : []));
+  const porAvisar = ganadores.filter((x) => !x.avisadoAt).length;
   const orden = { apartada: 0, pagada: 1, anulada: 2 };
   const lista = [...ventas].sort((a, b) => orden[a.estado] - orden[b.estado]);
 
@@ -41,7 +43,7 @@ export default async function FichaRifa({ params }: { params: Promise<{ id: stri
     <>
       <PageHeader
         titulo={rifa.titulo}
-        descripcion={<><Badge tono={TONO_RIFA[rifa.estado]}>{ESTADO_RIFA[rifa.estado]}</Badge> <span className="ml-1">{rifa.premio} · {dinero(rifa.precioCentavos)} cada número</span></>}
+        descripcion={<><Badge tono={TONO_RIFA[rifa.estado]}>{ESTADO_RIFA[rifa.estado]}</Badge> <span className="ml-1">{resumenPremios(rifa.premios)} · {dinero(rifa.precioCentavos)} cada número</span></>}
         volver={{ href: "/rifas", texto: "Rifas" }}
         acciones={
           <>
@@ -51,12 +53,53 @@ export default async function FichaRifa({ params }: { params: Promise<{ id: stri
         }
       />
 
-      {rifa.numeroGanador && (
-        <p className="mb-5 rounded-xl bg-ok-soft px-4 py-3 text-ok">
-          <strong>Ganó el {numeroRifa(rifa.numeroGanador, rifa.total)}</strong>
-          {ganadora && `, de ${ganadora.nombre}`}. {rifa.metodoSorteo}
-          {rifa.evidenciaUrl && <> · <a href={rifa.evidenciaUrl} target="_blank" rel="noreferrer" className="underline">Evidencia</a></>}
-        </p>
+      {ganadores.length > 0 && (
+        <Tarjeta titulo={`Ganadores (${ganadores.length})`} acciones={<Badge tono={porAvisar ? "alerta" : "exito"}>{porAvisar ? `Por avisar: ${porAvisar}` : "Todos avisados"}</Badge>} className="mb-5">
+          <ol className="divide-y divide-border">
+            {ganadores.map((x) => {
+              const mensaje = x.venta && mensajeGanador({ nombre: x.venta.nombre, numero: x.numero, premio: x.nombre }, { titulo: rifa.titulo, total: rifa.total, url });
+              return (
+                <li key={x.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="font-medium"><span className="mr-2 rounded-md bg-ok px-2 py-0.5 tabular-nums text-on-primary">{numeroRifa(x.numero, rifa.total)}</span>{x.venta?.nombre ?? "Sin nombre"}</p>
+                    <p className="mt-1 text-sm">{x.nombre}{x.donante && <span className="text-muted"> · lo dona {x.donante}</span>}</p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      {[x.venta?.whatsapp, x.venta?.instagram && `@${x.venta.instagram}`, x.avisadoAt && `Avisado el ${fechaHora(new Date(x.avisadoAt))}`].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  {gestiona && contacto && x.venta && mensaje && (
+                    <div className="flex flex-wrap items-start gap-2">
+                      {x.venta.whatsapp && (
+                        <a href={`https://wa.me/${x.venta.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noreferrer" className={botonClases(x.avisadoAt ? "secundario" : "primario")}>Avisar por WhatsApp</a>
+                      )}
+                      {!x.avisadoAt && (
+                        <Formulario accion={marcarAvisado} boton="Ya le avisé" variante="secundario" className="space-y-2">
+                          <input type="hidden" name="id" value={x.id} />
+                        </Formulario>
+                      )}
+                    </div>
+                  )}
+                  {gestiona && contacto && mensaje && !x.venta?.whatsapp && (
+                    <div className="w-full"><CampoTexto label="Sin WhatsApp: copia el mensaje" rows={4} readOnly defaultValue={mensaje} /></div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          <p className="mt-4 border-t border-border pt-3 text-sm text-muted">
+            {rifa.metodoSorteo}
+            {rifa.evidenciaUrl && <> · <a href={rifa.evidenciaUrl} target="_blank" rel="noreferrer" className="text-primary underline">Video del sorteo</a></>}
+          </p>
+          {gestiona && !rifa.evidenciaUrl && (
+            <details className="mt-2">
+              <summary className="cursor-pointer text-sm font-medium text-primary">Agregar el video del sorteo</summary>
+              <Formulario accion={guardarEvidencia} className="mt-3 max-w-md space-y-3">
+                <input type="hidden" name="id" value={id} />
+                <Campo label="Enlace al video" name="evidenciaUrl" type="url" required ayuda="Sale en el tablero público." />
+              </Formulario>
+            </details>
+          )}
+        </Tarjeta>
       )}
 
       <dl className="mb-5 grid grid-cols-2 gap-4 rounded-xl border border-border bg-surface p-4 sm:grid-cols-4 sm:p-5">
@@ -126,9 +169,16 @@ export default async function FichaRifa({ params }: { params: Promise<{ id: stri
               </ul>
             )}
           </Tarjeta>
+          {ganadores.length === 0 && (
+            <Tarjeta titulo={`Premios (${rifa.premios.length})`}>
+              <ol className="list-decimal space-y-1 pl-5 text-sm">
+                {rifa.premios.map((x) => <li key={x.id}>{x.nombre}{x.donante && <span className="text-muted"> · lo dona {x.donante}</span>}</li>)}
+              </ol>
+            </Tarjeta>
+          )}
           <Tarjeta titulo="Números">
             <p className="mb-3 text-sm text-muted">Los tachados ya están tomados.</p>
-            <TableroRifa total={rifa.total} tomados={tomados.map((x) => x.numero)} ganador={rifa.numeroGanador} />
+            <TableroRifa total={rifa.total} tomados={tomados.map((x) => x.numero)} premios={rifa.premios} />
           </Tarjeta>
         </div>
 
@@ -168,13 +218,32 @@ export default async function FichaRifa({ params }: { params: Promise<{ id: stri
           {vender && (
             <Tarjeta titulo="Sorteo">
               {rifa.fechaSorteo && <p className="mb-3 text-sm">Previsto para el {fecha(rifa.fechaSorteo)}.</p>}
-              <details>
-                <summary className="cursor-pointer text-sm font-medium text-primary">Registrar el resultado</summary>
-                <Formulario accion={registrarSorteo} boton="Registrar y cerrar la rifa" className="mt-3 space-y-3">
+              <Formulario
+                accion={sortear}
+                boton="Generar ganadores"
+                className="space-y-3"
+                confirmar="Se van a elegir los números ganadores y la rifa se cierra. No se puede repetir ni deshacer. ¿Sortear ahora?"
+              >
+                <input type="hidden" name="id" value={id} />
+                <Campo
+                  key={rifa.premios.length}
+                  label="Cuántos números ganan"
+                  name="cantidad"
+                  type="number"
+                  min={Math.max(1, rifa.premios.length)}
+                  max={MAX_PREMIOS}
+                  required
+                  defaultValue={Math.max(1, rifa.premios.length)}
+                  ayuda={`Uno por premio, en orden. Se eligen al azar entre los ${rifa.vendidos.toLocaleString("es-EC")} números pagados.`}
+                />
+              </Formulario>
+              <details className="mt-4">
+                <summary className="cursor-pointer text-sm font-medium text-primary">Ya sorteamos de otra forma</summary>
+                <Formulario accion={sortear} boton="Registrar y cerrar la rifa" className="mt-3 space-y-3" confirmar="La rifa se cierra con esos ganadores y no se puede deshacer. ¿Registrar?">
                   <input type="hidden" name="id" value={id} />
-                  <Campo label="Número ganador" name="numero" type="number" min={1} max={rifa.total} required />
-                  <Campo label="Cómo se eligió" name="metodoSorteo" required defaultValue={rifa.metodoSorteo ?? ""} />
-                  <Campo label="Enlace al video (opcional)" name="evidenciaUrl" type="url" ayuda="Después no se puede vender ni cambiar nada." />
+                  <Campo label="Números ganadores" name="numeros" required placeholder="104, 7, 23" autoComplete="off" ayuda="En el orden de los premios: el primero gana el premio 1." />
+                  <Campo label="Cómo se eligieron" name="metodoSorteo" required defaultValue={rifa.metodoSorteo ?? ""} />
+                  <Campo label="Enlace al video (opcional)" name="evidenciaUrl" type="url" />
                 </Formulario>
               </details>
             </Tarjeta>

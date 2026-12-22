@@ -462,7 +462,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     nombre: "listar_rifas",
     titulo: "Rifas y su avance",
-    descripcion: "Premio, precio, números vendidos y apartados, recaudado, por cobrar, fecha del sorteo y ganador.",
+    descripcion: "Premios (con su número ganador si ya se sorteó), precio, números vendidos y apartados, recaudado, por cobrar y fecha del sorteo.",
     permisos: ["rifas:ver"],
     lectura: true,
     entrada: Vacio,

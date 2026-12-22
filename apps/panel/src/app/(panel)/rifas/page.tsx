@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requerirPermiso } from "@/lib/sesion";
 import { listarRifas } from "@/lib/dominio/rifas";
 import { dinero, fecha } from "@/lib/formato";
-import { ESTADO_RIFA, TONO_RIFA } from "@/lib/rifas";
+import { ESTADO_RIFA, TONO_RIFA, resumenPremios } from "@/lib/rifas";
 import { Badge, BotonLink, PageHeader, Vacio } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Rifas" };
@@ -21,7 +21,7 @@ export default async function Rifas() {
         acciones={editar && <BotonLink href="/rifas/nueva">Nueva rifa</BotonLink>}
       />
       {rifas.length === 0 ? (
-        <Vacio titulo="Todavía no hay rifas" texto="Crea una con su premio, el precio y cuántos números tiene." />
+        <Vacio titulo="Todavía no hay rifas" texto="Crea una con sus premios, el precio y cuántos números tiene." />
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {rifas.map((x) => (
@@ -30,7 +30,7 @@ export default async function Rifas() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="font-semibold">{x.titulo}</h2>
-                    <p className="text-sm text-muted">{x.premio}</p>
+                    <p className="text-sm text-muted">{resumenPremios(x.premios)}</p>
                   </div>
                   <Badge tono={TONO_RIFA[x.estado]}>{ESTADO_RIFA[x.estado]}</Badge>
                 </div>

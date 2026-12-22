@@ -1,17 +1,17 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema, type DbOTx } from "../db";
 import { auditar } from "../auditoria";
 import { dinero, normalizarWhatsapp, slugificar } from "../formato";
-import { compradorPublico, leerHoja, leerNumeros, listaNumeros, numeroRifa } from "../rifas";
+import { MAX_PREMIOS, compradorPublico, leerGanadores, leerHoja, leerNumeros, listaNumeros, numeroRifa } from "../rifas";
 import { type Actor, ErrorDominio, aCentavos, dolares, exigir, fecha, textoOpcional, validar, vacioANull } from "./base";
 import { animalVigente } from "./borrado";
 
 /**
- * Rifas. Una rifa es una campaña de tipo "rifa" más sus reglas (premio, precio,
- * cuántos números). Los números van del 1 al total. Un número tomado es una
+ * Rifas. Una rifa es una campaña de tipo "rifa" más sus reglas (precio,
+ * cuántos números) y sus premios. Los números van del 1 al total. Un número tomado es una
  * fila en `boletos`: el índice único (rifa, número) impide venderlo dos veces,
  * aunque dos personas vendan a la vez.
  *
@@ -23,6 +23,18 @@ const c = schema.campanas;
 const r = schema.rifas;
 const v = schema.ventasRifa;
 const b = schema.boletos;
+const p = schema.premiosRifa;
+
+/** `cantidad` elementos distintos de la lista, al azar (criptográfico) y en el orden en que salieron. */
+function alAzar<T>(lista: T[], cantidad: number): T[] {
+  const x = [...lista];
+  for (let i = 0; i < cantidad; i++) {
+    const j = randomInt(i, x.length);
+    [x[i], x[j]] = [x[j], x[i]];
+  }
+  return x.slice(0, cantidad);
+}
+
 const METODOS = ["transferencia", "efectivo", "otro"] as const;
 
 // ─── Lectura ────────────────────────────────────────────────────────────────
@@ -33,6 +45,9 @@ const avance = {
   recaudadoCentavos: sql<number>`(select coalesce(sum(x.monto_centavos), 0)::int from ventas_rifa x where x.rifa_id = "campanas"."id" and x.estado = 'pagada')`,
   porCobrarCentavos: sql<number>`(select coalesce(sum(x.monto_centavos), 0)::int from ventas_rifa x where x.rifa_id = "campanas"."id" and x.estado = 'apartada')`,
 };
+/** Como sale del JSON de Postgres: las fechas son texto. */
+export type Premio = { id: string; nombre: string; donante: string | null; numero: number | null; ventaId: string | null; avisadoAt: string | null };
+const premios = sql<Premio[]>`(select coalesce(json_agg(json_build_object('id', x.id, 'nombre', x.nombre, 'donante', x.donante, 'numero', x.numero, 'ventaId', x.venta_id, 'avisadoAt', x.avisado_at) order by x.orden), '[]'::json) from premios_rifa x where x.rifa_id = "campanas"."id")`;
 const columnas = {
   id: c.id,
   slug: c.slug,
@@ -41,12 +56,11 @@ const columnas = {
   estado: c.estado,
   animalId: c.animalId,
   animal: schema.animales.nombre,
-  premio: r.premio,
+  premios,
   precioCentavos: r.precioBoletoCentavos,
   total: r.totalBoletos,
   fechaSorteo: r.fechaSorteo,
   metodoSorteo: r.metodoSorteo,
-  numeroGanador: r.numeroGanador,
   evidenciaUrl: r.evidenciaUrl,
   ...avance,
 };
@@ -100,6 +114,7 @@ export async function rifaPublica(slug: string) {
       .orderBy(asc(b.numero)),
     db().select({ nombre: schema.fundacion.nombre }).from(schema.fundacion).limit(1),
   ]);
+  const ganador = new Map(filas.map((f) => [f.numero, f.nombre && compradorPublico({ nombre: f.nombre, instagram: f.instagram })]));
   const compradores = new Map<string, { nombre: string; numeros: number[] }>();
   for (const f of filas) {
     if (!f.ventaId || !f.nombre) continue;
@@ -110,14 +125,13 @@ export async function rifaPublica(slug: string) {
   return {
     titulo: rifa.titulo,
     descripcion: rifa.descripcion,
-    premio: rifa.premio,
+    premios: rifa.premios.map((x) => ({ nombre: x.nombre, donante: x.donante, numero: x.numero, ganador: (x.numero && ganador.get(x.numero)) || null })),
     estado: rifa.estado,
     animal: rifa.animal,
     precioCentavos: rifa.precioCentavos,
     total: rifa.total,
     fechaSorteo: rifa.fechaSorteo,
     metodoSorteo: rifa.metodoSorteo,
-    numeroGanador: rifa.numeroGanador,
     evidenciaUrl: rifa.evidenciaUrl,
     fundacion: fundacion?.nombre ?? null,
     tomados: filas.map((f) => f.numero),
@@ -129,10 +143,27 @@ export async function rifaPublica(slug: string) {
 
 const enteroPositivo = (mensaje: string) => z.coerce.number({ error: mensaje }).int(mensaje).positive(mensaje);
 
+const leerJson = (x: unknown) => {
+  if (typeof x !== "string") return x;
+  try {
+    return JSON.parse(x);
+  } catch {
+    return x;
+  }
+};
+
 export const DatosRifa = z.object({
   id: z.preprocess(vacioANull, z.uuid().nullable().optional()),
   titulo: z.string().trim().min(1, "Ponle un nombre a la rifa.").max(120),
-  premio: z.string().trim().min(1, "Escribe el premio."),
+  premios: z
+    .preprocess(
+      leerJson,
+      z
+        .array(z.object({ nombre: z.string().trim().min(1, "Escribe qué es cada premio.").max(200), donante: textoOpcional }))
+        .min(1, "Agrega al menos un premio.")
+        .max(MAX_PREMIOS, `Puede haber hasta ${MAX_PREMIOS} premios.`),
+    )
+    .describe("En orden: el primero es el primer premio. El formulario los manda como JSON."),
   descripcion: textoOpcional,
   animalId: z.preprocess(vacioANull, z.uuid().nullable().optional()).describe("Para qué animal se recauda. Vacío = general."),
   precio: dolares.describe("Precio de cada número, en dólares."),
@@ -147,12 +178,12 @@ export async function guardarRifa(actor: Actor, datos: unknown): Promise<string>
   const precio = aCentavos(d.precio);
   const campana = { titulo: d.titulo, descripcion: d.descripcion ?? null, animalId: d.animalId ?? null, metaCentavos: precio * d.total };
   const rifa = {
-    premio: d.premio,
     precioBoletoCentavos: precio,
     totalBoletos: d.total,
     fechaSorteo: d.fechaSorteo ? new Date(`${d.fechaSorteo}T12:00:00-05:00`) : null,
     metodoSorteo: d.metodoSorteo ?? null,
   };
+  const lista = d.premios.map((x, i) => ({ orden: i + 1, nombre: x.nombre, donante: x.donante ?? null }));
   return db().transaction(async (tx) => {
     if (d.id) {
       const antes = await bloquear(tx, d.id);
@@ -164,7 +195,9 @@ export async function guardarRifa(actor: Actor, datos: unknown): Promise<string>
       }
       await tx.update(c).set({ ...campana, updatedAt: new Date() }).where(eq(c.id, d.id));
       await tx.update(r).set({ ...rifa, updatedAt: new Date() }).where(eq(r.campanaId, d.id));
-      await auditar(tx, actor.id, "update", "rifas", d.id, antes, { ...antes, ...campana, ...rifa });
+      const previos = await tx.delete(p).where(eq(p.rifaId, d.id)).returning({ orden: p.orden, nombre: p.nombre, donante: p.donante });
+      await tx.insert(p).values(lista.map((x) => ({ ...x, rifaId: d.id! })));
+      await auditar(tx, actor.id, "update", "rifas", d.id, { ...antes, premios: previos }, { ...antes, ...campana, ...rifa, premios: lista });
       return d.id;
     }
     if (d.animalId) await animalVigente(tx, d.animalId);
@@ -173,7 +206,8 @@ export async function guardarRifa(actor: Actor, datos: unknown): Promise<string>
     const slug = repetida ? `${base}-${randomInt(1000, 10_000)}` : base;
     const [fila] = await tx.insert(c).values({ ...campana, slug, tipo: "rifa" }).returning();
     await tx.insert(r).values({ campanaId: fila.id, ...rifa });
-    await auditar(tx, actor.id, "insert", "rifas", fila.id, null, { ...campana, ...rifa, slug });
+    await tx.insert(p).values(lista.map((x) => ({ ...x, rifaId: fila.id })));
+    await auditar(tx, actor.id, "insert", "rifas", fila.id, null, { ...campana, ...rifa, slug, premios: lista });
     return fila.id;
   });
 }
@@ -278,13 +312,7 @@ export async function registrarVenta(actor: Actor, datos: unknown) {
       const libres = Array.from({ length: rifa.totalBoletos }, (_, i) => i + 1).filter((n) => !tomados.has(n));
       if (libres.length < d.cantidad!) throw new ErrorDominio(`Solo quedan ${libres.length} números libres.`);
       if (d.asignar === "siguientes") numeros = libres.slice(0, d.cantidad!);
-      else {
-        for (let i = 0; i < d.cantidad!; i++) {
-          const j = randomInt(i, libres.length);
-          [libres[i], libres[j]] = [libres[j], libres[i]];
-        }
-        numeros = libres.slice(0, d.cantidad!).sort((x, y) => x - y);
-      }
+      else numeros = alAzar(libres, d.cantidad!).sort((x, y) => x - y);
     }
     comprobarNumeros(rifa, numeros, tomados);
 
@@ -421,31 +449,89 @@ export async function importarVentas(actor: Actor, datos: unknown) {
 
 // ─── Sorteo ─────────────────────────────────────────────────────────────────
 
+const enlace = z.url({ protocol: /^https?$/, error: "El enlace debe empezar con https://" });
+
 export const Sorteo = z.object({
   id: z.uuid(),
-  numero: enteroPositivo("Escribe el número ganador."),
-  metodoSorteo: z.string().trim().min(1, "Escribe cómo se eligió el número."),
-  evidenciaUrl: z.preprocess(vacioANull, z.url({ protocol: /^https?$/, error: "El enlace debe empezar con https://" }).nullable().optional()),
+  cantidad: z.preprocess(vacioANull, enteroPositivo("Escribe cuántos números ganan.").nullable().optional()).describe("Cuántos números ganadores generar."),
+  numeros: textoOpcional.describe("Solo si ya se sorteó por otro medio: los números ganadores, en el orden de los premios."),
+  metodoSorteo: textoOpcional,
+  evidenciaUrl: z.preprocess(vacioANull, enlace.nullable().optional()),
 });
 
-/** Registra el resultado y cierra la rifa. Exige un número pagado y que no queden pagos por confirmar. */
-export async function registrarSorteo(actor: Actor, datos: unknown) {
+/**
+ * Elige los ganadores (o registra los que salieron por otro medio), le asigna
+ * uno a cada premio en orden y cierra la rifa. Solo entran números pagados y
+ * ninguno gana dos veces. No se puede repetir: así nadie sortea hasta que salga
+ * quien quiere.
+ */
+export async function sortear(actor: Actor, datos: unknown) {
   exigir(actor, "rifas:editar");
-  if (actor.tipo === "agente") throw new ErrorDominio("El sorteo lo registra una persona en el panel.");
+  if (actor.tipo === "agente") throw new ErrorDominio("El sorteo lo hace una persona en el panel.");
   const d = validar(Sorteo, datos);
+  const manuales = d.numeros ? leerGanadores(d.numeros) : null;
+  if (manuales?.malos.length) throw new ErrorDominio(`No se entiende: ${manuales.malos.join(", ")}. Escribe los números separados por comas.`);
+  if (manuales?.repetidos.length) throw new ErrorDominio(`Números repetidos: ${manuales.repetidos.join(", ")}. Cada premio lleva un número distinto.`);
+  if (manuales && !d.metodoSorteo) throw new ErrorDominio("Escribe cómo se eligieron los números.");
+  const cantidad = manuales ? manuales.numeros.length : d.cantidad;
+  if (!cantidad) throw new ErrorDominio("Escribe cuántos números ganan.");
+  if (cantidad > MAX_PREMIOS) throw new ErrorDominio(`Puede haber hasta ${MAX_PREMIOS} números ganadores.`);
+
   return db().transaction(async (tx) => {
     const rifa = await bloquear(tx, d.id);
     vendible(rifa);
     const total = rifa.totalBoletos;
     const [pendiente] = await tx.select({ n: sql<number>`count(*)::int` }).from(v).where(and(eq(v.rifaId, d.id), eq(v.estado, "apartada")));
-    if (pendiente.n) throw new ErrorDominio(`Hay ${pendiente.n} ventas sin pagar. Confírmalas o anúlalas antes del sorteo.`);
-    const [boleto] = await tx.select({ ventaId: b.ventaId }).from(b).where(and(eq(b.rifaId, d.id), eq(b.numero, d.numero), eq(b.estado, "pagado")));
-    if (!boleto?.ventaId) throw new ErrorDominio(`El ${numeroRifa(d.numero, total)} no se vendió. Sortea otra vez según las reglas de la rifa.`);
-    const [ganadora] = await tx.select({ nombre: v.nombre }).from(v).where(inArray(v.id, [boleto.ventaId]));
-    const cambios = { numeroGanador: d.numero, metodoSorteo: d.metodoSorteo, evidenciaUrl: d.evidenciaUrl ?? null };
+    if (pendiente.n) throw new ErrorDominio(`Ventas sin pagar: ${pendiente.n}. Confírmalas o anúlalas antes del sorteo.`);
+    const premios = await tx.select().from(p).where(eq(p.rifaId, d.id)).orderBy(asc(p.orden));
+    if (cantidad < premios.length) throw new ErrorDominio(`La rifa tiene ${premios.length} premios y hay ${cantidad} para ganar. Pon ${premios.length} o quita premios en Editar.`);
+
+    const pagados = await tx.select({ numero: b.numero, ventaId: b.ventaId }).from(b).where(and(eq(b.rifaId, d.id), eq(b.estado, "pagado"))).orderBy(asc(b.numero));
+    const ventaDe = new Map(pagados.map((x) => [x.numero, x.ventaId]));
+    if (cantidad > pagados.length) throw new ErrorDominio(`Solo hay ${pagados.length} números pagados: no alcanzan para ${cantidad} premios.`);
+    const sinVender = manuales?.numeros.filter((n) => !ventaDe.has(n)) ?? [];
+    if (sinVender.length) throw new ErrorDominio(`No se vendió: ${sinVender.map((n) => numeroRifa(n, total)).join(", ")}. Sortea otra vez ese premio según las reglas de la rifa.`);
+    const numeros = manuales?.numeros ?? alAzar(pagados.map((x) => x.numero), cantidad);
+
+    for (const [i, numero] of numeros.entries()) {
+      const resultado = { numero, ventaId: ventaDe.get(numero) ?? null };
+      if (premios[i]) await tx.update(p).set({ ...resultado, updatedAt: new Date() }).where(eq(p.id, premios[i].id));
+      else await tx.insert(p).values({ rifaId: d.id, orden: (premios.at(-1)?.orden ?? 0) + i - premios.length + 1, nombre: `Premio ${i + 1}`, ...resultado });
+    }
+    const cambios = {
+      metodoSorteo: manuales ? d.metodoSorteo! : [rifa.metodoSorteo, "Números elegidos al azar por el generador del panel"].filter(Boolean).join(" · "),
+      evidenciaUrl: d.evidenciaUrl ?? null,
+    };
     await tx.update(r).set({ ...cambios, updatedAt: new Date() }).where(eq(r.campanaId, d.id));
     await tx.update(c).set({ estado: "cerrada", fin: sql`(now() at time zone 'America/Guayaquil')::date`, updatedAt: new Date() }).where(eq(c.id, d.id));
-    await auditar(tx, actor.id, "sortear", "rifas", d.id, { estado: rifa.estado }, { estado: "cerrada", ...cambios });
-    return `Ganó el ${numeroRifa(d.numero, total)}, de ${ganadora.nombre}. La rifa quedó cerrada.`;
+    await auditar(tx, actor.id, "sortear", "rifas", d.id, { estado: rifa.estado }, { estado: "cerrada", ...cambios, numeros, generador: !manuales, participaban: pagados.length });
+    return `Ganaron: ${numeros.map((n) => numeroRifa(n, total)).join(", ")}. La rifa quedó cerrada.`;
+  });
+}
+
+/** El video del sorteo suele existir después de cerrar la rifa. */
+export async function guardarEvidencia(actor: Actor, datos: unknown) {
+  exigir(actor, "rifas:editar");
+  const d = validar(z.object({ id: z.uuid(), evidenciaUrl: enlace }), datos);
+  await db().transaction(async (tx) => {
+    const rifa = await bloquear(tx, d.id);
+    if (rifa.estado !== "cerrada") throw new ErrorDominio("Todavía no se ha sorteado.");
+    await tx.update(r).set({ evidenciaUrl: d.evidenciaUrl, updatedAt: new Date() }).where(eq(r.campanaId, d.id));
+    await auditar(tx, actor.id, "evidencia_sorteo", "rifas", d.id, { evidenciaUrl: rifa.evidenciaUrl }, { evidenciaUrl: d.evidenciaUrl });
+  });
+}
+
+/** Alguien ya le escribió a quien ganó este premio. */
+export async function marcarAvisado(actor: Actor, premioId: string) {
+  exigir(actor, "rifas:editar");
+  if (actor.tipo === "agente") throw new ErrorDominio("A los ganadores les avisa una persona en el panel.");
+  const id = validar(z.uuid(), premioId);
+  await db().transaction(async (tx) => {
+    const [premio] = await tx.select().from(p).where(eq(p.id, id)).for("update");
+    if (!premio?.numero) throw new ErrorDominio("Ese premio todavía no tiene ganador.");
+    if (premio.avisadoAt) return;
+    const avisadoAt = new Date();
+    await tx.update(p).set({ avisadoAt, updatedAt: avisadoAt }).where(eq(p.id, id));
+    await auditar(tx, actor.id, "avisar_ganador", "rifas", premio.rifaId, null, { premio: premio.nombre, numero: premio.numero, avisadoAt });
   });
 }

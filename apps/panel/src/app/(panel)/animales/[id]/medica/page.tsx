@@ -36,8 +36,8 @@ export default async function FichaMedica({ params }: Props) {
     throw e;
   }
   const { animal, ficha, tratamientosActivos, tratamientosAnteriores, pesos, preventivos, consultas, enlacesVigentes } = datos;
-  const editar = usuario.permisos.has("animales:editar");
-  const vets = editar ? await veterinarios() : [];
+  const editar = usuario.permisos.has("animales:editar") && !animal.archivadoAt;
+  const vets = editar ? await veterinarios(ficha?.veterinarioId) : [];
   const [hogar] = await db().select({ hogarActualId: schema.animales.hogarActualId }).from(schema.animales).where(eq(schema.animales.id, id));
   const hoy = hoyQuito();
 

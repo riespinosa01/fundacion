@@ -1,9 +1,10 @@
 import "server-only";
-import { and, count, desc, eq, inArray, isNull, ne, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull, ne, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema, type DbOTx } from "../db";
 import { auditar } from "../auditoria";
 import { ADOPCION_ABIERTA, ADOPCION_CERRADA, ESTADO_ADOPCION, ESTADO_ANIMAL, SIGUIENTES_ADOPCION, normalizarWhatsapp } from "../formato";
+import { animalVigente, personaVigente } from "./borrado";
 import { type Actor, ErrorDominio, exigir, fecha, hoyQuito, mediodia, textoOpcional, validar, vacioANull } from "./base";
 
 const s = schema.solicitudesAdopcion;
@@ -121,14 +122,17 @@ export async function crearSolicitud(actor: Actor, datos: unknown) {
     whatsapp = normalizarWhatsapp(d.whatsapp);
     if (!whatsapp) throw new ErrorDominio("El WhatsApp no parece válido. Usa 09… o el número con código de país (+…).");
     const [otra] = await db()
-      .select({ id: schema.personas.id, nombre: schema.personas.nombre })
+      .select({ id: schema.personas.id, nombre: schema.personas.nombre, archivadoAt: schema.personas.archivadoAt })
       .from(schema.personas)
       .where(eq(schema.personas.whatsapp, whatsapp));
+    if (otra?.archivadoAt) throw new ErrorDominio(`Ese WhatsApp ya es de ${otra.nombre}, que está en Personas → Archivadas. Restaura su ficha y elígela.`);
     if (otra) throw new ErrorDominio(`Ese WhatsApp ya es de ${otra.nombre} (personaId ${otra.id}): elígela.`);
   }
 
   return db().transaction(async (tx) => {
     let personaId = d.personaId;
+    await animalVigente(tx, d.animalId);
+    if (personaId) await personaVigente(tx, personaId);
     if (!personaId) {
       const [p] = await tx.insert(schema.personas).values({ nombre: d.nombre!, whatsapp, origen: d.origen }).returning();
       personaId = p.id;
@@ -185,6 +189,11 @@ export async function cambiarEstadoSolicitud(actor: Actor, datos: unknown): Prom
   const fechaEntrega = d.fechaEntrega ?? hoyQuito();
 
   return db().transaction(async (tx) => {
+    // Reabrir o avanzar una solicitud pide fichas vigentes; cerrarla o devolver al animal, no.
+    if ((ADOPCION_ABIERTA as readonly string[]).includes(d.estado)) {
+      await animalVigente(tx, actual.animalId);
+      await personaVigente(tx, actual.personaId);
+    }
     const cambios: Partial<typeof s.$inferInsert> = { estado: d.estado, updatedAt: new Date() };
     if (motivo) cambios.motivoCierre = motivo;
     if (d.estado === "en_revision") cambios.motivoCierre = null;
@@ -243,6 +252,9 @@ export async function cambiarEstadoSolicitud(actor: Actor, datos: unknown): Prom
     }
 
     if (d.estado === "devuelta") {
+      // Vuelve a estar a cargo de la fundación: si su ficha estaba archivada, reaparece.
+      const [restaurado] = await tx.update(an).set({ archivadoAt: null }).where(and(eq(an.id, actual.animalId), isNotNull(an.archivadoAt))).returning({ id: an.id });
+      if (restaurado) await auditar(tx, actor.id, "restaurar", "animales", restaurado.id, null, { archivadoAt: null });
       await estadoAnimal(tx, actor, actual.animalId, "rescatado", { tipo: "devolucion", descripcion: motivo! });
       return `Devolución registrada. Actualiza dónde está ${sol.animal} ahora y sus costos previstos.`;
     }

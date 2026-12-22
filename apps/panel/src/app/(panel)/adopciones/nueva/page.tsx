@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { asc, notInArray } from "drizzle-orm";
+import { and, asc, isNull, notInArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { requerirPermiso } from "@/lib/sesion";
 import { ESTADO_ANIMAL } from "@/lib/formato";
@@ -16,11 +16,12 @@ export default async function NuevaSolicitud({ searchParams }: { searchParams: P
     db()
       .select({ id: schema.animales.id, nombre: schema.animales.nombre, slug: schema.animales.slug, estado: schema.animales.estado })
       .from(schema.animales)
-      .where(notInArray(schema.animales.estado, ["adoptado", "fallecido"]))
+      .where(and(notInArray(schema.animales.estado, ["adoptado", "fallecido"]), isNull(schema.animales.archivadoAt)))
       .orderBy(asc(schema.animales.nombre)),
     db()
       .select({ id: schema.personas.id, nombre: schema.personas.nombre, sector: schema.personas.sector })
       .from(schema.personas)
+      .where(isNull(schema.personas.archivadoAt))
       .orderBy(asc(schema.personas.nombre)),
   ]);
 

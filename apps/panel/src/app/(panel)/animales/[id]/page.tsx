@@ -26,7 +26,8 @@ import { Badge, BotonLink, Campo, CampoSelect, CampoTexto, Casilla, Dato, Datos,
 import { CamposEvento } from "@/components/campos-evento";
 import { EstadoRefuerzo } from "@/components/salud";
 import { refuerzosPendientes } from "@/lib/dominio/salud";
-import { cambiarEstado, cambiarPublicado, moverAnimal, registrarEvento } from "../acciones";
+import { AvisoArchivado, Borrar } from "@/components/borrar";
+import { borrarAnimal, cambiarEstado, cambiarPublicado, moverAnimal, planBorrarAnimal, registrarEvento, restaurarAnimal } from "../acciones";
 import { crearCostoPrevisto } from "../../finanzas/acciones";
 import { costosPrevistos, prioridadAnimales } from "@/lib/dominio/finanzas";
 import { hoyQuito } from "@/lib/dominio/base";
@@ -53,8 +54,10 @@ export default async function FichaAnimal({ params }: Props) {
   if (!animal) notFound();
 
   const p = usuario.permisos;
-  const editar = p.has("animales:editar");
-  const publicar = editar || p.has("contenido:editar");
+  const archivado = Boolean(animal.archivadoAt);
+  const puedeEditar = p.has("animales:editar");
+  const editar = puedeEditar && !archivado;
+  const publicar = !archivado && (editar || p.has("contenido:editar"));
 
   const [eventos, estancias, hogares, solicitudes, finanzas, salud] = await Promise.all([
     db()
@@ -88,7 +91,7 @@ export default async function FichaAnimal({ params }: Props) {
           .select({ id: schema.personas.id, nombre: schema.personas.nombre, sector: schema.personas.sector })
           .from(schema.personas)
           .innerJoin(schema.personaRoles, eq(schema.personaRoles.personaId, schema.personas.id))
-          .where(and(eq(schema.personaRoles.rol, "hogar_temporal"), eq(schema.personaRoles.estado, "activo")))
+          .where(and(eq(schema.personaRoles.rol, "hogar_temporal"), eq(schema.personaRoles.estado, "activo"), isNull(schema.personas.archivadoAt)))
           .orderBy(asc(schema.personas.nombre))
       : Promise.resolve([]),
     p.has("adopciones:ver")
@@ -126,7 +129,7 @@ export default async function FichaAnimal({ params }: Props) {
       refuerzosPendientes(usuario, { dias: 14 }),
     ]).then(([[ficha], tratamientos, refuerzos]) => ({ ficha, tratamientos, refuerzos: refuerzos.filter((r) => r.animalId === id) })),
   ]);
-  const preverCostos = p.has("dinero:editar") || p.has("animales:editar");
+  const preverCostos = !archivado && (p.has("dinero:editar") || p.has("animales:editar"));
 
   const actual = estancias.find((e) => !e.hasta);
 
@@ -138,6 +141,7 @@ export default async function FichaAnimal({ params }: Props) {
           <span className="flex flex-wrap items-center gap-3">
             {animal.nombre}
             <Badge tono={TONO_ESTADO[animal.estado]}>{ESTADO_ANIMAL[animal.estado]}</Badge>
+            {archivado && <Badge tono="apagado">Archivado</Badge>}
           </span>
         }
         descripcion={`${ESPECIE[animal.especie]} · ${SEXO[animal.sexo].toLowerCase()} · ${edad(animal.fechaNacimientoEstimada)}`}
@@ -145,9 +149,17 @@ export default async function FichaAnimal({ params }: Props) {
           <>
             <BotonLink href={`/animales/${id}/medica`} variante="secundario">Ficha médica</BotonLink>
             {editar && <BotonLink href={`/animales/${id}/editar`} variante="secundario">Editar ficha</BotonLink>}
+            {editar && <Borrar id={id} etiqueta={`Borrar a ${animal.nombre}`} plan={planBorrarAnimal} accion={borrarAnimal} />}
           </>
         }
       />
+      {archivado && (
+        <AvisoArchivado
+          id={id}
+          texto={`Archivado el ${fecha(animal.archivadoAt)}: no sale en las listas ni en la web. Al restaurarlo hay que volver a publicarlo, decir dónde está y prever sus costos.`}
+          accion={puedeEditar ? restaurarAnimal : undefined}
+        />
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <div className="min-w-0 space-y-5">
@@ -370,6 +382,7 @@ export default async function FichaAnimal({ params }: Props) {
               titulo="Solicitudes de adopción"
               acciones={
                 p.has("adopciones:editar") &&
+                !archivado &&
                 !["adoptado", "fallecido"].includes(animal.estado) && (
                   <Link href={`/adopciones/nueva?animal=${id}`} className="text-sm text-primary hover:underline">Registrar</Link>
                 )

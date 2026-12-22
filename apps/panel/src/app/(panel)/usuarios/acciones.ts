@@ -9,6 +9,9 @@ import { auditar } from "@/lib/auditoria";
 import { esRol, type Rol } from "@/lib/permisos";
 import { generarClave } from "@/lib/agentes";
 import { slugificar } from "@/lib/formato";
+import { conActor, leerForm } from "@/lib/acciones";
+import * as borrado from "@/lib/dominio/borrado";
+import type { ResultadoPlan } from "@/components/borrar";
 import { autorizar, normalizarEmail, type Resultado } from "@/lib/sesion";
 
 const us = schema.usuarios;
@@ -49,7 +52,8 @@ export async function editarUsuario(_previo: Resultado, form: FormData): Promise
   const roles = rolesDe(form);
   const activo = form.get("activo") === "on";
 
-  const [objetivo] = await db().select({ tipo: us.tipo }).from(us).where(eq(us.id, id));
+  const [objetivo] = await db().select({ tipo: us.tipo, archivadoAt: us.archivadoAt }).from(us).where(eq(us.id, id));
+  if (objetivo?.archivadoAt) return { error: "Este agente está archivado. Restáuralo antes de editarlo." };
   if (objetivo?.tipo === "agente" && roles.includes("admin")) {
     return { error: "Un agente de IA no puede tener el rol de administración." };
   }
@@ -131,6 +135,7 @@ export async function nuevaClave(_previo: Resultado, form: FormData): Promise<Re
   const nombre = String(form.get("nombre") ?? "").trim() || "Clave";
   const [agente] = await db().select().from(us).where(eq(us.id, id));
   if (!agente || agente.tipo !== "agente") return { error: "Solo los agentes usan claves." };
+  if (agente.archivadoAt) return { error: "Este agente está archivado. Restáuralo antes de darle una clave." };
   const clave = await emitirClave(id, u.id, nombre);
   revalidatePath(`/usuarios/${id}`);
   return { ok: `Copia la clave ahora, no se vuelve a mostrar: ${clave}` };
@@ -151,4 +156,32 @@ export async function revocarClave(form: FormData) {
       revalidatePath(`/usuarios/${c.usuarioId}`);
     }
   });
+}
+
+// ─── Borrar y restaurar ───
+
+export async function planBorrarAgente(id: string): Promise<ResultadoPlan> {
+  const u = await autorizar("usuarios:administrar");
+  if ("error" in u) return u;
+  const r = await conActor((actor) => borrado.planBorrarAgente(actor, { id }));
+  return r.ok ? { plan: r.valor } : { error: r.error };
+}
+
+export async function borrarAgente(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const u = await autorizar("usuarios:administrar");
+  if ("error" in u) return u;
+  const r = await conActor((actor) => borrado.borrarAgente(actor, leerForm(form)));
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/usuarios");
+  redirect("/usuarios");
+}
+
+export async function restaurarAgente(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const u = await autorizar("usuarios:administrar");
+  if ("error" in u) return u;
+  const r = await conActor((actor) => borrado.restaurarAgente(actor, leerForm(form)));
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/usuarios");
+  revalidatePath(`/usuarios/${form.get("id")}`);
+  return { ok: "Restaurado." };
 }

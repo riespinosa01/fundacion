@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, desc, eq, ilike, type SQL } from "drizzle-orm";
+import { and, desc, eq, ilike, isNotNull, isNull, type SQL } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { requerirPermiso } from "@/lib/sesion";
 import { ESPECIE, ESTADO_ANIMAL, SEXO, TONO_ESTADO, edad, fecha } from "@/lib/formato";
@@ -16,7 +16,7 @@ export default async function Animales({ searchParams }: { searchParams: Promise
   const f = await searchParams;
   const a = schema.animales;
 
-  const condiciones: SQL[] = [];
+  const condiciones: SQL[] = [f.estado === "archivados" ? isNotNull(a.archivadoAt) : isNull(a.archivadoAt)];
   if (f.estado && f.estado in ESTADO_ANIMAL) condiciones.push(eq(a.estado, f.estado as (typeof a.estado.enumValues)[number]));
   if (f.especie && f.especie in ESPECIE) condiciones.push(eq(a.especie, f.especie as (typeof a.especie.enumValues)[number]));
   if (f.q?.trim()) condiciones.push(ilike(a.nombre, `%${f.q.trim()}%`));
@@ -35,7 +35,7 @@ export default async function Animales({ searchParams }: { searchParams: Promise
     })
     .from(a)
     .leftJoin(schema.personas, eq(a.hogarActualId, schema.personas.id))
-    .where(condiciones.length ? and(...condiciones) : undefined)
+    .where(and(...condiciones))
     .orderBy(desc(a.updatedAt))
     .limit(200);
 
@@ -62,6 +62,7 @@ export default async function Animales({ searchParams }: { searchParams: Promise
           {Object.entries(ESTADO_ANIMAL).map(([v, t]) => (
             <option key={v} value={v}>{t}</option>
           ))}
+          <option value="archivados">Archivados</option>
         </select>
         <select name="especie" defaultValue={f.especie ?? ""} aria-label="Especie" className="rounded-lg border border-border bg-surface px-3 py-2">
           <option value="">Todas las especies</option>

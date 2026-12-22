@@ -17,7 +17,9 @@ import {
   esUuid,
   fecha,
 } from "@/lib/formato";
+import { AvisoArchivado, Borrar } from "@/components/borrar";
 import { Badge, BotonLink, Dato, Datos, PageHeader, Tarjeta } from "@/components/ui";
+import { borrarPersona, planBorrarPersona, restaurarPersona } from "../acciones";
 
 export const dynamic = "force-dynamic";
 
@@ -102,7 +104,12 @@ export default async function FichaPersona({ params }: Props) {
     <>
       <PageHeader
         volver={{ href: "/personas", texto: "Personas" }}
-        titulo={persona.nombre}
+        titulo={
+          <span className="flex flex-wrap items-center gap-3">
+            {persona.nombre}
+            {persona.archivadoAt && <Badge tono="apagado">Archivada</Badge>}
+          </span>
+        }
         descripcion={[persona.tipo === "organizacion" ? "Organización" : null, persona.sector, persona.ciudad].filter(Boolean).join(" · ")}
         acciones={
           <>
@@ -111,10 +118,22 @@ export default async function FichaPersona({ params }: Props) {
                 Abrir WhatsApp
               </a>
             )}
-            {permisos.has("personas:editar") && <BotonLink href={`/personas/${id}/editar`} variante="secundario">Editar</BotonLink>}
+            {permisos.has("personas:editar") && !persona.archivadoAt && (
+              <>
+                <BotonLink href={`/personas/${id}/editar`} variante="secundario">Editar</BotonLink>
+                <Borrar id={id} etiqueta={`Borrar a ${persona.nombre}`} plan={planBorrarPersona} accion={borrarPersona} />
+              </>
+            )}
           </>
         }
       />
+      {persona.archivadoAt && (
+        <AvisoArchivado
+          id={id}
+          texto={`Archivada el ${fecha(persona.archivadoAt)}: no sale en la lista ni en los formularios. Sus registros se conservan.`}
+          accion={permisos.has("personas:editar") ? restaurarPersona : undefined}
+        />
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <div className="min-w-0 space-y-5">

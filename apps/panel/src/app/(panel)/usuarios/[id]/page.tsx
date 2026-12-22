@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { requerirPermiso } from "@/lib/sesion";
-import { esUuid, fechaHora } from "@/lib/formato";
+import { esUuid, fecha, fechaHora } from "@/lib/formato";
 import { BotonEnviar, Formulario } from "@/components/formulario";
 import { Badge, BotonLink, Campo, Casilla, Dato, Datos, PageHeader, Tarjeta } from "@/components/ui";
-import { desvincularCuenta, editarUsuario, nuevaClave, revocarClave } from "../acciones";
+import { AvisoArchivado, Borrar } from "@/components/borrar";
+import { borrarAgente, desvincularCuenta, editarUsuario, nuevaClave, planBorrarAgente, restaurarAgente, revocarClave } from "../acciones";
 import { RolesCampos } from "../roles-campos";
 
 export const metadata: Metadata = { title: "Editar usuario" };
@@ -25,8 +26,17 @@ export default async function EditarUsuario({ params }: { params: Promise<{ id: 
 
   return (
     <div className="max-w-2xl space-y-5">
-      <PageHeader titulo={u.nombre} descripcion={agente ? "Agente de IA · entra por MCP con su clave" : u.email} volver={{ href: "/usuarios", texto: "Usuarios" }} />
-      <Tarjeta>
+      <PageHeader titulo={u.nombre} descripcion={agente ? "Agente de IA · entra por MCP con su clave" : u.email} volver={{ href: "/usuarios", texto: "Usuarios" }}
+        acciones={agente && !u.archivadoAt && <Borrar id={u.id} etiqueta={`Borrar el agente ${u.nombre}`} plan={planBorrarAgente} accion={borrarAgente} />}
+      />
+      {u.archivadoAt && (
+        <AvisoArchivado
+          id={u.id}
+          texto={`Archivado el ${fecha(u.archivadoAt)}: no puede conectarse y sus claves están revocadas. Al restaurarlo vuelve desactivado; hay que activarlo y generarle una clave nueva.`}
+          accion={restaurarAgente}
+        />
+      )}
+      {!u.archivadoAt && <Tarjeta>
         <Formulario accion={editarUsuario} extra={<BotonLink href="/usuarios" variante="secundario">Volver</BotonLink>}>
           <input type="hidden" name="id" value={u.id} />
           <Campo label="Nombre" name="nombre" required defaultValue={u.nombre} />
@@ -38,7 +48,7 @@ export default async function EditarUsuario({ params }: { params: Promise<{ id: 
             ayuda={esYo ? "No puedes desactivar tu propia cuenta." : "Desactivar quita el acceso y conserva su historial."}
           />
         </Formulario>
-      </Tarjeta>
+      </Tarjeta>}
       {agente && (
         <Tarjeta titulo="Claves de API">
           <ul className="mb-4 divide-y divide-border">
@@ -61,10 +71,10 @@ export default async function EditarUsuario({ params }: { params: Promise<{ id: 
               </li>
             ))}
           </ul>
-          <Formulario accion={nuevaClave} boton="Generar clave nueva" variante="secundario" className="space-y-3 border-t border-border pt-4">
+          {!u.archivadoAt && <Formulario accion={nuevaClave} boton="Generar clave nueva" variante="secundario" className="space-y-3 border-t border-border pt-4">
             <input type="hidden" name="id" value={u.id} />
             <Campo label="Para qué es" name="nombre" placeholder="Harness de producción" />
-          </Formulario>
+          </Formulario>}
         </Tarjeta>
       )}
 

@@ -88,7 +88,7 @@ export async function resumenFinanciero(actor: Actor) {
       d
         .select({ n: sql<number>`count(*)::int` })
         .from(schema.animales)
-        .where(inArray(schema.animales.estado, [...ESTADOS_A_CARGO])),
+        .where(and(inArray(schema.animales.estado, [...ESTADOS_A_CARGO]), isNull(schema.animales.archivadoAt))),
     ]);
 
   const caja = ingresos[0].v - gastosFund[0].v - reembolsos[0].v;
@@ -137,7 +137,7 @@ export async function prioridadAnimales(actor: Actor, opciones: { animalId?: str
   // En subconsultas correlacionadas hay que nombrar la tabla de afuera: drizzle
   // escribiría solo "id", que dentro de la subconsulta sería la columna equivocada.
   const animalIdExterno = sql.raw(`"animales"."id"`);
-  const filtro = opciones.animalId ? eq(a.id, opciones.animalId) : opciones.incluirCerrados ? undefined : inArray(a.estado, [...ESTADOS_A_CARGO]);
+  const filtro = opciones.animalId ? eq(a.id, opciones.animalId) : opciones.incluirCerrados ? undefined : and(inArray(a.estado, [...ESTADOS_A_CARGO]), isNull(a.archivadoAt));
 
   const filas = await db()
     .select({

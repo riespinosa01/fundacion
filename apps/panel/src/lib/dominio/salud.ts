@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db, schema } from "../db";
 import { auditar } from "../auditoria";
 import { EVENTOS_CON_REFUERZO, EVENTOS_MEDICOS, diasHasta } from "../formato";
+import { animalVigente } from "./borrado";
 import { type Actor, ErrorDominio, exigir, fecha, hoyQuito, textoOpcional, validar, vacioANull } from "./base";
 
 /**
@@ -71,7 +72,7 @@ async function cargarSalud(animalId: string) {
 export async function fichaMedica(actor: Actor, animalId: string) {
   exigir(actor, "animales:ver");
   const [animal] = await db()
-    .select({ id: schema.animales.id, nombre: schema.animales.nombre, estado: schema.animales.estado })
+    .select({ id: schema.animales.id, nombre: schema.animales.nombre, estado: schema.animales.estado, archivadoAt: schema.animales.archivadoAt })
     .from(schema.animales)
     .where(eq(schema.animales.id, animalId));
   if (!animal) throw new ErrorDominio("Animal no encontrado.");
@@ -118,8 +119,7 @@ export async function actualizarDatosClinicos(actor: Actor, datos: unknown) {
     notas: d.notas ?? null,
   };
   await db().transaction(async (tx) => {
-    const [animal] = await tx.select({ id: schema.animales.id }).from(schema.animales).where(eq(schema.animales.id, d.animalId));
-    if (!animal) throw new ErrorDominio("Animal no encontrado.");
+    await animalVigente(tx, d.animalId);
     const [antes] = await tx.select().from(fm).where(eq(fm.animalId, d.animalId));
     const [despues] = await tx
       .insert(fm)
@@ -151,8 +151,7 @@ export async function registrarTratamiento(actor: Actor, datos: unknown) {
   exigir(actor, "animales:editar");
   const d = validar(NuevoTratamiento, datos);
   return db().transaction(async (tx) => {
-    const [animal] = await tx.select({ id: schema.animales.id }).from(schema.animales).where(eq(schema.animales.id, d.animalId));
-    if (!animal) throw new ErrorDominio("Animal no encontrado.");
+    await animalVigente(tx, d.animalId);
     const [fila] = await tx
       .insert(tr)
       .values({
@@ -213,8 +212,7 @@ export async function registrarPeso(actor: Actor, datos: unknown) {
   const d = validar(NuevoPeso, datos);
   if (d.fecha > hoyQuito()) throw new ErrorDominio("La fecha no puede ser futura.");
   return db().transaction(async (tx) => {
-    const [animal] = await tx.select({ id: schema.animales.id }).from(schema.animales).where(eq(schema.animales.id, d.animalId));
-    if (!animal) throw new ErrorDominio("Animal no encontrado.");
+    await animalVigente(tx, d.animalId);
     const [fila] = await tx
       .insert(ps)
       .values({ animalId: d.animalId, fecha: d.fecha, kg: d.kg.toFixed(2), nota: d.nota ?? null, registradoPor: actor.id })
@@ -249,7 +247,7 @@ export async function refuerzosPendientes(actor: Actor, filtros: unknown = {}) {
     })
     .from(ev)
     .innerJoin(schema.animales, eq(ev.animalId, schema.animales.id))
-    .where(and(inArray(ev.tipo, [...EVENTOS_CON_REFUERZO]), notInArray(schema.animales.estado, [...FUERA_DE_CARGO])))
+    .where(and(inArray(ev.tipo, [...EVENTOS_CON_REFUERZO]), notInArray(schema.animales.estado, [...FUERA_DE_CARGO]), isNull(schema.animales.archivadoAt)))
     .orderBy(desc(ev.fecha), desc(ev.createdAt));
 
   const limite = sumarDias(hoyQuito(), f.dias);
@@ -286,8 +284,7 @@ export async function crearEnlaceFicha(actor: Actor, datos: unknown, origen: str
   const token = randomBytes(24).toString("base64url");
   const expiraAt = new Date(Date.now() + d.dias * 86_400_000);
   const fila = await db().transaction(async (tx) => {
-    const [animal] = await tx.select({ id: schema.animales.id }).from(schema.animales).where(eq(schema.animales.id, d.animalId));
-    if (!animal) throw new ErrorDominio("Animal no encontrado.");
+    await animalVigente(tx, d.animalId);
     const [f] = await tx
       .insert(en)
       .values({ animalId: d.animalId, hashSha256: hashToken(token), destinatario: d.destinatario ?? null, incluyeContactoHogar: d.incluyeContactoHogar, expiraAt, creadoPor: actor.id })
@@ -368,12 +365,12 @@ export async function fichaCompartida(token: string) {
   };
 }
 
-/** Veterinarios activos, para elegir el de referencia. */
-export async function veterinarios() {
+/** Veterinarios activos, para elegir el de referencia. `actualId` sale aunque esté archivado, para no perderlo al guardar. */
+export async function veterinarios(actualId?: string | null) {
   return db()
     .select({ id: schema.personas.id, nombre: schema.personas.nombre })
     .from(schema.personas)
     .innerJoin(schema.personaRoles, eq(schema.personaRoles.personaId, schema.personas.id))
-    .where(and(eq(schema.personaRoles.rol, "veterinario"), or(eq(schema.personaRoles.estado, "activo"), eq(schema.personaRoles.estado, "en_pausa"))))
+    .where(and(eq(schema.personaRoles.rol, "veterinario"), or(eq(schema.personaRoles.estado, "activo"), eq(schema.personaRoles.estado, "en_pausa")), or(isNull(schema.personas.archivadoAt), actualId ? eq(schema.personas.id, actualId) : undefined)))
     .orderBy(asc(schema.personas.nombre));
 }

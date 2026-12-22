@@ -4,11 +4,13 @@ Sección **Rifas** del panel (`/rifas`). Reemplaza la hoja de cálculo con la qu
 
 ## Flujo
 
-1. **Crear** la rifa: premio, precio, cuántos números, animal al que ayuda. Queda en borrador.
+1. **Crear** la rifa: premios en orden (y quién donó cada uno), precio, cuántos números, animal al que ayuda. Queda en borrador.
 2. **Abrir la venta.** Desde ahí funciona el tablero público, `/r/<slug>`: números libres y tomados, y compradores abreviados ("Myriam O.", "@kar***"). Nunca muestra contactos. No pide cuenta.
 3. **Vender.** Números elegidos (`7, 23, 100-104`), al azar o los siguientes libres. Si falta el pago quedan **apartados**; al confirmarlo pasan a pagados.
 4. **Avisar.** Cada venta trae el mensaje listo y, si hay WhatsApp, un botón que abre el chat. Lo envía una persona.
-5. **Sortear.** Se registra el número ganador, cómo se eligió y el enlace al video. La rifa se cierra y ya no admite cambios.
+5. **Sortear.** Se escribe cuántos números ganan (por defecto, uno por premio) y el panel los elige al azar. El primero que sale gana el premio 1, y así. La rifa se cierra. Si se sorteó por otro medio, en "Ya sorteamos de otra forma" se escriben los números en el orden de los premios.
+6. **Avisar a los ganadores.** Cada uno sale con su premio, su contacto y un botón que abre WhatsApp con el mensaje escrito. Lo envía una persona, que luego marca "Ya le avisé". El envío sin intervención necesita la WhatsApp Cloud API (fase 3) y una plantilla aprobada por Meta.
+7. **Agregar el video**, si hay, después de cerrar.
 
 ## Reglas
 
@@ -17,7 +19,11 @@ Sección **Rifas** del panel (`/rifas`). Reemplaza la hoja de cálculo con la qu
 - Se puede cobrar de más (donación). Cobrar de menos exige una nota.
 - Anular libera los números y anula el ingreso. El dinero se devuelve aparte.
 - Con ventas, el precio y la cantidad de números ya no cambian.
+- Los premios se pueden cambiar hasta el sorteo. Están en `premios_rifa`; `rifas.premio` y `rifas.numero_ganador` quedaron en desuso.
 - No se puede sortear con ventas sin pagar, ni ganar con un número que no se vendió.
+- Cada número gana como máximo un premio. Quien compró varios números sí puede ganar más de uno.
+- Si ganan más números que premios escritos, los que sobran quedan como "Premio N". No pueden ser menos.
+- El sorteo no se repite ni se deshace. La auditoría guarda los números en orden, cuántos participaban y si los eligió el panel.
 - Los números apartados no vencen solos: alguien los anula.
 - El nombre va en la venta (`ventas_rifa`) y no solo en `personas`, porque desde un mismo WhatsApp se compra para varias personas. Si ese WhatsApp ya es de alguien registrado, se enlaza; no se crean personas nuevas.
 

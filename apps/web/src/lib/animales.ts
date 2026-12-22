@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 
 export type AnimalWeb = {
@@ -17,8 +17,8 @@ export type AnimalWeb = {
   fotos: { url: string; alt: string; ancho: number; alto: number }[];
 };
 
-/** Estados que se muestran en la web de adopción. */
-const ESTADOS_PUBLICOS = ["en_adopcion", "reservado", "en_hogar_temporal", "en_tratamiento"] as const;
+/** Estados que se listan en la web. El equipo decide qué animal aparece con "Publicar en la web" en el panel. */
+const ESTADOS_PUBLICOS = ["rescatado", "en_adopcion", "reservado", "en_hogar_temporal", "en_tratamiento"] as const;
 
 const FOTO_EJEMPLO = (especie: string, nombre: string) => ({
   url: `/placeholders/${especie === "gato" ? "gato" : "perro"}.svg`,
@@ -27,7 +27,7 @@ const FOTO_EJEMPLO = (especie: string, nombre: string) => ({
   alto: 800,
 });
 
-/** Datos de ejemplo mientras no haya base. TODO-CONTENIDO: reemplazar por animales reales. */
+/** Datos de ejemplo: solo se usan sin base de datos (desarrollo y vistas previas). */
 const EJEMPLOS: AnimalWeb[] = [
   {
     slug: "luna",
@@ -107,7 +107,8 @@ export async function obtenerAnimal(slug: string): Promise<AnimalWeb | null> {
   const db = getDb();
   if (!db) return EJEMPLOS.find((a) => a.slug === slug) ?? null;
   const fila = await db.query.animales.findFirst({
-    where: and(eq(schema.animales.slug, slug), eq(schema.animales.publicado, true)),
+    // La ficha de un adoptado sigue abierta para no romper enlaces compartidos.
+    where: and(eq(schema.animales.slug, slug), eq(schema.animales.publicado, true), ne(schema.animales.estado, "fallecido")),
   });
   if (!fila) return null;
   const [animal] = await conFotos([fila]);
@@ -143,7 +144,7 @@ async function conFotos(filas: (typeof schema.animales.$inferSelect)[]): Promise
       historia: f.historia,
       personalidad: f.personalidad,
       necesidadesEspeciales: f.necesidadesEspeciales,
-      fotos: fotos.length ? fotos : [FOTO_EJEMPLO(f.especie, f.nombre)],
+      fotos: fotos.length ? fotos : [{ ...FOTO_EJEMPLO(f.especie, f.nombre), alt: `Todavía no hay foto de ${f.nombre}` }],
     };
   });
 }

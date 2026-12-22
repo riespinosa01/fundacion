@@ -1,6 +1,6 @@
 # Web pública (`apps/web`)
 
-Next.js 16 (App Router) + Tailwind 4. Funciona sin base de datos (datos de ejemplo) hasta que exista Supabase.
+Next.js 16 (App Router) + Tailwind 4. Lee la misma base que el panel; sin base configurada muestra datos de ejemplo.
 
 ```bash
 npm install
@@ -19,6 +19,15 @@ npm -w @fundacion/web run dev
 | `/contacto` | — | WhatsApp, correo, redes |
 | `/hogar-temporal`, `/voluntariado` | — | Desde el footer y CTAs en Dona y Adopta |
 | `/nosotros`, `/privacidad`, `/terminos` | `/en/about`, `/en/privacy`, `/en/terms` | Footer |
+
+## Animales: vienen del panel
+
+- La web muestra los animales con **Publicar en la web** activado en su ficha del panel. Un animal nuevo no aparece hasta publicarlo.
+- La lista incluye todos los estados menos adoptado y fallecido. La página de un adoptado sigue abierta por los enlaces ya compartidos; la de un fallecido se cierra.
+- Los cambios del panel tardan unos 5 minutos en verse (ISR).
+- Conexión: `DATABASE_URL` o, si falta, `POSTGRES_URL` (la crea la integración de Supabase en Vercel, solo en producción). Las vistas previas no tienen base: usan animales de ejemplo y no guardan formularios.
+- Con la base conectada, las solicitudes de adopción, los hogares temporales, el voluntariado y las donaciones de la web se guardan y se ven en el panel.
+- Las fotos salen de la tabla `medios`. El panel aún no permite subirlas: mientras tanto se muestra una ilustración.
 
 ## Cambiar contenido y diseño
 

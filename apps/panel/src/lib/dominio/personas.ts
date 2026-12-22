@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../db";
 import { type Actor, ErrorDominio, exigir, validar } from "./base";
@@ -19,7 +19,7 @@ export async function buscarPersonas(actor: Actor, filtros: unknown = {}) {
   exigir(actor, "personas:ver");
   const f = validar(FiltroPersonas, filtros);
   const contacto = actor.permisos.has("personas:contacto");
-  const c: SQL[] = [];
+  const c: SQL[] = [isNull(per.archivadoAt)];
   if (f.q) {
     const t = `%${f.q}%`;
     c.push(or(ilike(per.nombre, t), ilike(per.sector, t), ...(contacto ? [ilike(per.whatsapp, t), ilike(per.email, t)] : []))!);
@@ -38,7 +38,7 @@ export async function buscarPersonas(actor: Actor, filtros: unknown = {}) {
       roles: sql<string[]>`coalesce((select array_agg(r.rol::text) from ${schema.personaRoles} r where r.persona_id = ${personaIdExterno} and r.estado = 'activo'), '{}')`,
     })
     .from(per)
-    .where(c.length ? and(...c) : undefined)
+    .where(and(...c))
     .orderBy(asc(per.nombre))
     .limit(f.limite);
   return filas.map(({ whatsapp, email, ...resto }) => (contacto ? { ...resto, whatsapp, email } : resto));

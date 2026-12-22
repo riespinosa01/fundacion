@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { eq, like, or } from "drizzle-orm";
+import { and, eq, isNull, like, or } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema, type DbOTx } from "@/lib/db";
 import { auditar } from "@/lib/auditoria";
@@ -11,6 +11,8 @@ import { slugificar } from "@/lib/formato";
 import { conActor, leerForm } from "@/lib/acciones";
 import * as animales from "@/lib/dominio/animales";
 import * as salud from "@/lib/dominio/salud";
+import * as borrado from "@/lib/dominio/borrado";
+import type { ResultadoPlan } from "@/components/borrar";
 import { origenPanel } from "@/lib/origen";
 
 const a = schema.animales;
@@ -125,7 +127,8 @@ export async function cambiarPublicado(form: FormData) {
   const id = String(form.get("animalId") ?? "");
   const publicado = form.get("publicado") === "true";
   await db().transaction(async (tx) => {
-    await tx.update(a).set({ publicado, updatedAt: new Date() }).where(eq(a.id, id));
+    const [fila] = await tx.update(a).set({ publicado, updatedAt: new Date() }).where(and(eq(a.id, id), isNull(a.archivadoAt))).returning({ id: a.id });
+    if (!fila) return;
     await auditar(tx, u2.id, publicado ? "publicar" : "despublicar", "animales", id, null, { publicado });
   });
   revalidatePath(`/animales/${id}`);
@@ -184,4 +187,36 @@ export async function revocarEnlaceFicha(form: FormData) {
   const datos = leerForm(form);
   const r = await conActor((actor) => salud.revocarEnlaceFicha(actor, datos));
   if (r.ok) revalidarSalud(r.valor.animalId);
+}
+
+// ─── Borrar y restaurar ───
+
+export async function planBorrarAnimal(id: string): Promise<ResultadoPlan> {
+  const u = await autorizar("animales:editar");
+  if ("error" in u) return u;
+  const r = await conActor((actor) => borrado.planBorrarAnimal(actor, { id }));
+  return r.ok ? { plan: r.valor } : { error: r.error };
+}
+
+export async function borrarAnimal(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const u = await autorizar("animales:editar");
+  if ("error" in u) return u;
+  const r = await conActor((actor) => borrado.borrarAnimal(actor, leerForm(form)));
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/animales");
+  revalidatePath("/finanzas", "layout");
+  revalidatePath("/");
+  redirect("/animales");
+}
+
+export async function restaurarAnimal(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const u = await autorizar("animales:editar");
+  if ("error" in u) return u;
+  const r = await conActor((actor) => borrado.restaurarAnimal(actor, leerForm(form)));
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/animales");
+  revalidatePath("/finanzas", "layout");
+  revalidatePath("/");
+  revalidatePath(`/animales/${form.get("id")}`);
+  return { ok: "Restaurado." };
 }

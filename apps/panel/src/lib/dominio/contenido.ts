@@ -5,6 +5,7 @@ import { db, schema } from "../db";
 import { auditar } from "../auditoria";
 import { ESTADO_GUION, SIGUIENTES_GUION } from "../formato";
 import { type Actor, ErrorDominio, exigir, textoOpcional, validar, vacioANull } from "./base";
+import { animalVigente } from "./borrado";
 
 /**
  * Guiones de video y lo que se aprende de ellos.
@@ -119,7 +120,7 @@ export async function pendientesGuiones(actor: Actor) {
       .select({ id: a.id, nombre: a.nombre, estado: a.estado, fechaRescate: a.fechaRescate })
       .from(a)
       .leftJoin(g, eq(g.animalId, a.id))
-      .where(and(isNull(g.id), notInArray(a.estado, ["adoptado", "fallecido"])))
+      .where(and(isNull(g.id), isNull(a.archivadoAt), notInArray(a.estado, ["adoptado", "fallecido"])))
       .orderBy(sql`${a.fechaRescate} desc nulls last`, desc(a.createdAt)),
     db()
       .select({ id: g.id, titulo: g.titulo, animalId: g.animalId, respuestaPendiente: g.respuestaPendiente, creado: g.createdAt })
@@ -183,6 +184,7 @@ export async function crearGuion(actor: Actor, datos: unknown, origen: string) {
   const fila = await db().transaction(async (tx) => {
     // Una creación a la vez: dos llamadas juntas no pueden pasarse del tope ni repetir animal.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('crear_guion'))`);
+    if (d.animalId) await animalVigente(tx, d.animalId);
     await comprobarObjetivo(tx, d.animalId, d.objetivo);
     if (d.animalId) {
       const [otro] = await tx.select({ id: g.id }).from(g).where(and(eq(g.animalId, d.animalId), eq(g.estado, "sugerido")));

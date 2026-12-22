@@ -39,7 +39,8 @@ export default async function Usuarios() {
     .from(schema.usuarios)
     .orderBy(desc(schema.usuarios.activo), asc(schema.usuarios.nombre));
   const usuarios = todos.filter((u) => u.tipo === "humano");
-  const agentes = todos.filter((u) => u.tipo === "agente");
+  const agentes = todos.filter((u) => u.tipo === "agente" && !u.archivadoAt);
+  const archivados = todos.filter((u) => u.tipo === "agente" && u.archivadoAt);
   const h = await headers();
   const origen = process.env.PANEL_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
 
@@ -94,6 +95,18 @@ export default async function Usuarios() {
                   </li>
                 ))}
               </ul>
+            )}
+            {archivados.length > 0 && (
+              <details className="mt-3 border-t border-border pt-3">
+                <summary className="cursor-pointer text-sm text-muted">Agentes archivados ({archivados.length})</summary>
+                <ul className="mt-2 text-sm">
+                  {archivados.map((u) => (
+                    <li key={u.id}>
+                      <Link href={`/usuarios/${u.id}`} className="block py-2 hover:underline">{u.nombre}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
           </Tarjeta>
 

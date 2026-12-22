@@ -7,6 +7,7 @@ import { auditar } from "../auditoria";
 import { dinero, normalizarWhatsapp, slugificar } from "../formato";
 import { compradorPublico, leerHoja, leerNumeros, listaNumeros, numeroRifa } from "../rifas";
 import { type Actor, ErrorDominio, aCentavos, dolares, exigir, fecha, textoOpcional, validar, vacioANull } from "./base";
+import { animalVigente } from "./borrado";
 
 /**
  * Rifas. Una rifa es una campaña de tipo "rifa" más sus reglas (premio, precio,
@@ -156,6 +157,7 @@ export async function guardarRifa(actor: Actor, datos: unknown): Promise<string>
     if (d.id) {
       const antes = await bloquear(tx, d.id);
       if (antes.estado === "cerrada") throw new ErrorDominio("La rifa ya está cerrada.");
+      if (d.animalId && d.animalId !== antes.animalId) await animalVigente(tx, d.animalId);
       if (antes.precioBoletoCentavos !== precio || antes.totalBoletos !== d.total) {
         const [venta] = await tx.select({ id: v.id }).from(v).where(eq(v.rifaId, d.id)).limit(1);
         if (venta) throw new ErrorDominio("Ya hay ventas: el precio y la cantidad de números no se pueden cambiar.");
@@ -165,6 +167,7 @@ export async function guardarRifa(actor: Actor, datos: unknown): Promise<string>
       await auditar(tx, actor.id, "update", "rifas", d.id, antes, { ...antes, ...campana, ...rifa });
       return d.id;
     }
+    if (d.animalId) await animalVigente(tx, d.animalId);
     const base = slugificar(d.titulo) || "rifa";
     const [repetida] = await tx.select({ id: c.id }).from(c).where(eq(c.slug, base));
     const slug = repetida ? `${base}-${randomInt(1000, 10_000)}` : base;

@@ -8,6 +8,9 @@ import { db, schema } from "@/lib/db";
 import { auditar } from "@/lib/auditoria";
 import { autorizar, normalizarEmail, type Resultado } from "@/lib/sesion";
 import { normalizarWhatsapp } from "@/lib/formato";
+import { conActor, leerForm } from "@/lib/acciones";
+import * as borrado from "@/lib/dominio/borrado";
+import type { ResultadoPlan } from "@/components/borrar";
 
 const per = schema.personas;
 const vacioANull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
@@ -68,10 +71,11 @@ export async function guardarPersona(_previo: Resultado, form: FormData): Promis
 
   if (contacto.whatsapp) {
     const [otra] = await db()
-      .select({ id: per.id, nombre: per.nombre })
+      .select({ id: per.id, nombre: per.nombre, archivadoAt: per.archivadoAt })
       .from(per)
       .where(id ? and(eq(per.whatsapp, contacto.whatsapp), ne(per.id, id)) : eq(per.whatsapp, contacto.whatsapp))
       .limit(1);
+    if (otra?.archivadoAt) return { error: `Ese WhatsApp ya es de ${otra.nombre}, que está en Personas → Archivadas. Restaura su ficha en vez de crear otra.` };
     if (otra) return { error: `Ese WhatsApp ya es de ${otra.nombre}. Una persona, un registro: agrega el rol en su ficha.` };
   }
 
@@ -116,4 +120,32 @@ export async function guardarPersona(_previo: Resultado, form: FormData): Promis
   revalidatePath("/personas");
   revalidatePath(`/personas/${personaId}`);
   redirect(`/personas/${personaId}`);
+}
+
+// ─── Borrar y restaurar ───
+
+export async function planBorrarPersona(id: string): Promise<ResultadoPlan> {
+  const u = await autorizar("personas:editar");
+  if ("error" in u) return u;
+  const r = await conActor((actor) => borrado.planBorrarPersona(actor, { id }));
+  return r.ok ? { plan: r.valor } : { error: r.error };
+}
+
+export async function borrarPersona(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const u = await autorizar("personas:editar");
+  if ("error" in u) return u;
+  const r = await conActor((actor) => borrado.borrarPersona(actor, leerForm(form)));
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/personas");
+  redirect("/personas");
+}
+
+export async function restaurarPersona(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const u = await autorizar("personas:editar");
+  if ("error" in u) return u;
+  const r = await conActor((actor) => borrado.restaurarPersona(actor, leerForm(form)));
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/personas");
+  revalidatePath(`/personas/${form.get("id")}`);
+  return { ok: "Restaurado." };
 }

@@ -5,7 +5,8 @@ import { hoyQuito } from "@/lib/dominio/base";
 import { CATEGORIA_GASTO, METODO_PAGO, dinero, fecha } from "@/lib/formato";
 import { Formulario } from "@/components/formulario";
 import { Badge, Campo, CampoSelect, Tarjeta, Vacio } from "@/components/ui";
-import { registrarGasto, registrarIngreso } from "../acciones";
+import { Borrar } from "@/components/borrar";
+import { borrarGasto, planBorrarGasto, registrarGasto, registrarIngreso } from "../acciones";
 import { opcionesFinanzas } from "../opciones";
 
 export const metadata = { title: "Movimientos" };
@@ -147,10 +148,17 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
                     )}
                   </p>
                 </div>
-                <p className={`shrink-0 font-semibold tabular-nums ${m.montoCentavos > 0 ? "text-ok" : "text-ink"}`}>
-                  {m.montoCentavos > 0 ? "+" : "−"}
-                  {dinero(Math.abs(m.montoCentavos))}
-                </p>
+                <div className="flex shrink-0 flex-col items-end">
+                  <p className={`font-semibold tabular-nums ${m.montoCentavos > 0 ? "text-ok" : "text-ink"}`}>
+                    {m.montoCentavos > 0 ? "+" : "−"}
+                    {dinero(Math.abs(m.montoCentavos))}
+                  </p>
+                  {editar && m.tipo === "gasto" && (
+                    <div className="-mr-3">
+                      <Borrar compacto id={m.id} etiqueta={`Borrar el gasto ${m.concepto}`} plan={planBorrarGasto} accion={borrarGasto} />
+                    </div>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

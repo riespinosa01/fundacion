@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte, sql, type SQL } from "drizzle-orm";
+import { and, eq, gte, isNull, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "./db";
 import { SEGUIMIENTOS_DIAS } from "./formato";
 
@@ -60,7 +60,7 @@ export async function seguimientosPorVencer(dias = 7): Promise<Seguimiento[]> {
   const ultimoPlazo = SEGUIMIENTOS_DIAS[SEGUIMIENTOS_DIAS.length - 1];
   const desde = new Date(Date.now() - (ultimoPlazo + 60) * DIA);
   const limite = Date.now() + dias * DIA;
-  return (await seguimientos(gte(schema.solicitudesAdopcion.concretadaAt, desde)))
+  return (await seguimientos(and(gte(schema.solicitudesAdopcion.concretadaAt, desde), isNull(schema.animales.archivadoAt))))
     .filter((x) => x.proximo && x.proximo.fecha.getTime() <= limite)
     .sort((a, b) => a.proximo!.fecha.getTime() - b.proximo!.fecha.getTime());
 }

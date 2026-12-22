@@ -26,7 +26,7 @@ const LISTA: Record<string, string> = {
   aprendizajes_contenido: "/contenido/aprendizajes",
   ventas_rifa: "/rifas",
 };
-const IGNORAR = new Set(["updatedAt", "createdAt"]);
+const IGNORAR = new Set(["updatedAt", "createdAt", "tambien"]);
 
 /** Campos que cambiaron entre `antes` y `despues`. */
 function cambios(antes: unknown, despues: unknown): string[] {
@@ -64,7 +64,11 @@ export default async function Auditoria() {
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface text-sm">
           {filas.map((f) => {
             const campos = cambios(f.antes, f.despues);
-            const href = FICHA[f.tabla] && f.filaId ? `${FICHA[f.tabla]}/${f.filaId}` : LISTA[f.tabla];
+            const borrado = f.accion === "delete";
+            // Lo borrado ya no tiene ficha: se muestra cómo se llamaba.
+            const copia = borrado ? (f.antes as { nombre?: string; descripcion?: string } | null) : null;
+            const nombre = copia?.nombre ?? copia?.descripcion;
+            const href = !borrado && FICHA[f.tabla] && f.filaId ? `${FICHA[f.tabla]}/${f.filaId}` : LISTA[f.tabla];
             return (
               <li key={f.id} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[9rem_1fr_auto] sm:gap-4">
                 <span className="text-muted">{fechaHora(f.fecha)}</span>
@@ -81,6 +85,7 @@ export default async function Auditoria() {
                   ) : (
                     f.tabla
                   )}
+                  {nombre && <span className="text-muted">: {nombre}</span>}
                   {campos.length > 0 && <span className="text-muted"> ({campos.join(", ")})</span>}
                 </span>
               </li>

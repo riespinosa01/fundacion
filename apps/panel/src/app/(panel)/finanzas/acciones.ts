@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { conActor, leerForm } from "@/lib/acciones";
-import type { Resultado } from "@/lib/sesion";
+import { autorizar, type Resultado } from "@/lib/sesion";
 import * as finanzas from "@/lib/dominio/finanzas";
+import * as borrado from "@/lib/dominio/borrado";
+import type { ResultadoPlan } from "@/components/borrar";
 
 function revalidar(animalId?: string | null) {
   revalidatePath("/finanzas", "layout");
@@ -51,4 +53,22 @@ export async function archivarMeta(_previo: Resultado, form: FormData): Promise<
   if (!r.ok) return { error: r.error };
   revalidar();
   return { ok: "Meta archivada." };
+}
+
+// ─── Borrar ───
+
+export async function planBorrarGasto(id: string): Promise<ResultadoPlan> {
+  const u = await autorizar("dinero:editar");
+  if ("error" in u) return u;
+  const r = await conActor((actor) => borrado.planBorrarGasto(actor, { id }));
+  return r.ok ? { plan: r.valor } : { error: r.error };
+}
+
+export async function borrarGasto(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const u = await autorizar("dinero:editar");
+  if ("error" in u) return u;
+  const r = await conActor((actor) => borrado.borrarGasto(actor, leerForm(form)));
+  if (!r.ok) return { error: r.error };
+  revalidar(r.valor.animalId);
+  return { ok: "Gasto borrado." };
 }

@@ -5,6 +5,7 @@ import { db, schema } from "../db";
 import { auditar } from "../auditoria";
 import { ESTADO_ANIMAL, EVENTOS_CON_REFUERZO, EVENTOS_MANUALES } from "../formato";
 import { type Actor, ErrorDominio, exigir, fecha, mediodia, textoOpcional, validar, vacioANull } from "./base";
+import { animalVigente, personaVigente } from "./borrado";
 import { costosPrevistos, prioridadAnimales } from "./finanzas";
 
 const a = schema.animales;
@@ -20,7 +21,7 @@ export const FiltroAnimales = z.object({
 export async function buscarAnimales(actor: Actor, filtros: unknown = {}) {
   exigir(actor, "animales:ver");
   const f = validar(FiltroAnimales, filtros);
-  const c: SQL[] = [];
+  const c: SQL[] = [isNull(a.archivadoAt)];
   if (f.q) c.push(or(ilike(a.nombre, `%${f.q}%`), ilike(a.color, `%${f.q}%`), ilike(a.sectorRescate, `%${f.q}%`))!);
   if (f.estados?.length) c.push(inArray(a.estado, f.estados));
   if (f.especie) c.push(eq(a.especie, f.especie));
@@ -41,7 +42,7 @@ export async function buscarAnimales(actor: Actor, filtros: unknown = {}) {
     })
     .from(a)
     .leftJoin(schema.personas, eq(a.hogarActualId, schema.personas.id))
-    .where(c.length ? and(...c) : undefined)
+    .where(and(...c))
     .orderBy(asc(a.nombre))
     .limit(f.limite);
 }
@@ -87,6 +88,7 @@ export async function cambiarEstadoAnimal(actor: Actor, datos: unknown) {
   exigir(actor, "animales:editar");
   const d = validar(CambioEstadoAnimal, datos);
   await db().transaction(async (tx) => {
+    await animalVigente(tx, d.animalId);
     const [antes] = await tx.select({ estado: a.estado }).from(a).where(eq(a.id, d.animalId));
     if (!antes) throw new ErrorDominio("Animal no encontrado.");
     if (antes.estado === d.estado) throw new ErrorDominio("Ya está en ese estado.");
@@ -129,6 +131,7 @@ export async function registrarEvento(actor: Actor, datos: unknown) {
   exigir(actor, "animales:editar");
   const d = validar(NuevoEvento, datos);
   return db().transaction(async (tx) => {
+    await animalVigente(tx, d.animalId);
     const [ev] = await tx
       .insert(schema.animalEventos)
       .values({
@@ -166,6 +169,8 @@ export async function moverAnimal(actor: Actor, datos: unknown) {
   const hogarId = d.hogarId ?? null;
   const lugar = hogarId ? null : (d.lugar ?? null);
   await db().transaction(async (tx) => {
+    await animalVigente(tx, d.animalId);
+    if (hogarId) await personaVigente(tx, hogarId);
     const e = schema.estancias;
     await tx.update(e).set({ hasta: d.desde, motivoSalida: "Cambio de lugar", updatedAt: new Date() }).where(and(eq(e.animalId, d.animalId), isNull(e.hasta)));
     const [estancia] = await tx.insert(e).values({ animalId: d.animalId, hogarId, lugar, desde: d.desde }).returning();

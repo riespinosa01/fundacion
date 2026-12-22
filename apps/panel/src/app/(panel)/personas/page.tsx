@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, asc, eq, ilike, inArray, ne, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNotNull, isNull, ne, or, type SQL } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { requerirPermiso } from "@/lib/sesion";
 import { ROL_PERSONA } from "@/lib/formato";
@@ -19,7 +19,8 @@ export default async function Personas({ searchParams }: { searchParams: Promise
   const per = schema.personas;
   const pr = schema.personaRoles;
 
-  const condiciones: SQL[] = [];
+  const archivadas = f.rol === "archivadas";
+  const condiciones: SQL[] = [archivadas ? isNotNull(per.archivadoAt) : isNull(per.archivadoAt)];
   const q = f.q?.trim();
   if (q) {
     const patron = `%${q}%`;
@@ -38,7 +39,7 @@ export default async function Personas({ searchParams }: { searchParams: Promise
   const personas = await db()
     .select({ id: per.id, nombre: per.nombre, tipo: per.tipo, sector: per.sector, whatsapp: per.whatsapp, email: per.email })
     .from(per)
-    .where(condiciones.length ? and(...condiciones) : undefined)
+    .where(and(...condiciones))
     .orderBy(asc(per.nombre))
     .limit(300);
 
@@ -60,7 +61,7 @@ export default async function Personas({ searchParams }: { searchParams: Promise
         descripcion="Donantes, hogares temporales, adoptantes, voluntariado y aliados: una persona, un registro."
         acciones={
           usuario.permisos.has("personas:editar") && (
-            <BotonLink href={f.rol ? `/personas/nueva?rol=${f.rol}` : "/personas/nueva"}>Nueva persona</BotonLink>
+            <BotonLink href={f.rol && !archivadas ? `/personas/nueva?rol=${f.rol}` : "/personas/nueva"}>Nueva persona</BotonLink>
           )
         }
       />
@@ -78,6 +79,7 @@ export default async function Personas({ searchParams }: { searchParams: Promise
           {Object.entries(ROL_PERSONA).map(([v, t]) => (
             <option key={v} value={v}>{t}</option>
           ))}
+          <option value="archivadas">Archivadas</option>
         </select>
         <button className={botonClases("secundario")}>Filtrar</button>
       </form>

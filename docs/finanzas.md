@@ -13,7 +13,7 @@ Para fijar los objetivos de la fundación hace falta saber, con trazabilidad, cu
 | Costos previstos | `costos_previstos` | Lo que se sabe que va a costar: mensual (comida, arena, medicación, hosting) o único (cirugía, esterilización), con prioridad. |
 | Metas | `metas` | Objetivos medibles con plazo. |
 
-Todo el dinero se guarda en centavos de dólar (enteros). Cada registro manual guarda quién lo hizo y cada cambio queda en `auditoria`.
+Todo el dinero se guarda en centavos de dólar (enteros). Cada registro manual guarda quién lo hizo y cada cambio queda en `auditoria`. Un gasto registrado por error se borra desde Movimientos (la copia queda en auditoría), salvo que ya se haya reembolsado.
 
 ## Definiciones
 

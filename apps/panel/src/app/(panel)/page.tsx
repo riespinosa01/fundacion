@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, count, desc, eq, gte, inArray, lte, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull, lte, sql, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "@/lib/db";
 import { requerirUsuario, type UsuarioActual } from "@/lib/sesion";
@@ -51,7 +51,7 @@ function Numero({ valor, texto, href }: { valor: string | number; texto: string;
 
 async function Animales() {
   const a = schema.animales;
-  const filas = await db().select({ estado: a.estado, n: count() }).from(a).groupBy(a.estado);
+  const filas = await db().select({ estado: a.estado, n: count() }).from(a).where(isNull(a.archivadoAt)).groupBy(a.estado);
   const por = Object.fromEntries(filas.map((f) => [f.estado, f.n]));
   const activos = filas.filter((f) => !["adoptado", "fallecido"].includes(f.estado)).reduce((s, f) => s + f.n, 0);
   const [pedidos] = await db()

@@ -67,6 +67,8 @@ export async function upsertPersona(input: {
         sector: persona.sector ?? input.sector ?? null,
         consentimientoEmail: persona.consentimientoEmail || !!input.consentimientoEmail,
         consentimientoWhatsapp: persona.consentimientoWhatsapp || !!input.consentimientoWhatsapp,
+        // Si el equipo la había archivado y vuelve a escribir, reaparece en el panel.
+        archivadoAt: null,
         consentimientoAt: consiente ? new Date() : persona.consentimientoAt,
         updatedAt: new Date(),
       })

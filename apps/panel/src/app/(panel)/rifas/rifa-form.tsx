@@ -1,4 +1,4 @@
-import { asc, notInArray, or, eq } from "drizzle-orm";
+import { and, asc, eq, isNull, notInArray, or } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { Formulario } from "@/components/formulario";
 import { BotonLink, Campo, CampoSelect, CampoTexto, Tarjeta } from "@/components/ui";
@@ -13,7 +13,7 @@ export async function RifaForm({ rifa, fijos = false }: { rifa?: Rifa; fijos?: b
   const animales = await db()
     .select({ id: a.id, nombre: a.nombre, slug: a.slug })
     .from(a)
-    .where(or(notInArray(a.estado, ["adoptado", "fallecido"]), rifa?.animalId ? eq(a.id, rifa.animalId) : undefined))
+    .where(or(and(notInArray(a.estado, ["adoptado", "fallecido"]), isNull(a.archivadoAt)), rifa?.animalId ? eq(a.id, rifa.animalId) : undefined))
     .orderBy(asc(a.nombre));
   const dia = rifa?.fechaSorteo?.toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" });
   return (

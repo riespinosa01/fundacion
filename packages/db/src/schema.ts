@@ -129,6 +129,9 @@ export const tipoCampana = pgEnum("tipo_campana", [
 ]);
 export const estadoCampana = pgEnum("estado_campana", ["borrador", "activa", "cerrada"]);
 export const estadoBoleto = pgEnum("estado_boleto", ["reservado", "pagado", "anulado"]);
+/** apartada: números guardados, falta el pago. anulada: los números volvieron a estar libres. */
+export const estadoVentaRifa = pgEnum("estado_venta_rifa", ["apartada", "pagada", "anulada"]);
+export const canalVentaRifa = pgEnum("canal_venta_rifa", ["whatsapp", "instagram", "en_persona", "otro"]);
 export const metodoPago = pgEnum("metodo_pago", [
   "payphone_tarjeta",
   "payphone_saldo",
@@ -654,6 +657,41 @@ export const rifas = pgTable("rifas", {
   ...timestamps,
 }).enableRLS();
 
+/**
+ * Una compra de números: quién, por dónde y cuánto pagó. El nombre va aquí y no
+ * solo en `personas` porque desde un mismo WhatsApp se compra para varias
+ * personas, y por Instagram a veces no hay número. Al pagarse crea su `pago`.
+ */
+export const ventasRifa = pgTable(
+  "ventas_rifa",
+  {
+    id: id(),
+    rifaId: uuid("rifa_id").notNull().references(() => rifas.campanaId, { onDelete: "cascade" }),
+    canal: canalVentaRifa("canal").notNull(),
+    nombre: text("nombre").notNull(),
+    whatsapp: text("whatsapp"),
+    /** Usuario, sin @. */
+    instagram: text("instagram"),
+    /** Persona ya registrada con ese WhatsApp, si existe. */
+    personaId: uuid("persona_id").references(() => personas.id),
+    /** Los números comprados. Quedan aquí aunque la venta se anule y se borren sus boletos. */
+    numeros: integer("numeros").array().notNull(),
+    /** Puede ser mayor que números × precio si la persona donó de más. */
+    montoCentavos: integer("monto_centavos").notNull(),
+    metodo: metodoPago("metodo"),
+    estado: estadoVentaRifa("estado").notNull().default("apartada"),
+    pagoId: uuid("pago_id").references(() => pagos.id),
+    vendidaAt: timestamp("vendida_at", { withTimezone: true }).notNull().defaultNow(),
+    nota: text("nota"),
+    /** ID de la venta en la hoja de cálculo de la que se importó: evita importarla dos veces. */
+    idExterno: text("id_externo"),
+    registradaPor: uuid("registrada_por").references(() => usuarios.id),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("ventas_rifa_externo_uq").on(t.rifaId, t.idExterno), index("ventas_rifa_idx").on(t.rifaId, t.estado)],
+).enableRLS();
+
+/** Un número tomado. Si no hay fila, está libre: el índice único impide venderlo dos veces. */
 export const boletos = pgTable(
   "boletos",
   {
@@ -662,6 +700,7 @@ export const boletos = pgTable(
     numero: integer("numero").notNull(),
     personaId: uuid("persona_id").references(() => personas.id),
     pagoId: uuid("pago_id").references(() => pagos.id),
+    ventaId: uuid("venta_id").references(() => ventasRifa.id, { onDelete: "cascade" }),
     estado: estadoBoleto("estado").notNull().default("reservado"),
     reservadoHasta: timestamp("reservado_hasta", { withTimezone: true }),
     ...timestamps,

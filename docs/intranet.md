@@ -19,6 +19,7 @@ Back office de la fundación en un subdominio propio (p. ej. `panel.<dominio>`).
 | Personas | Lista por rol, ficha (roles, contacto, hogar temporal, animales en su casa, adopciones, donaciones, reembolsos), crear, editar y borrar o archivar | `personas:ver` / `personas:editar` / `personas:contacto` |
 | Finanzas | Resumen (disponible, costo mensual, ingreso recurrente, punto de equilibrio, reserva, capacidad para más animales), prioridad de financiamiento por animal, libro de movimientos con autor de cada registro (los gastos se pueden borrar), costos previstos y metas. Ver `docs/finanzas.md` | `dinero:ver` / `dinero:editar` |
 | Guiones | Guiones de video que sugiere el agente de contenido: responder sus preguntas, marcarlos como grabados, publicados o descartados y anotar cómo les fue. "Lo que funciona" guarda los videos de referencia y el estilo de quien graba; el agente lo lee antes de escribir | `contenido:ver` / `contenido:editar` |
+| Rifas | Crear, vender números (elegidos, al azar o siguientes), confirmar pagos, tablero público sin contactos, importar de la hoja y registrar el sorteo. Ver `docs/rifas.md` | `rifas:ver` / `rifas:editar` |
 | Usuarios | Dar acceso por correo, asignar roles, desactivar; crear agentes de IA y sus claves de MCP, borrarlos o archivarlos | `usuarios:administrar` |
 | Auditoría | Últimos 200 cambios: quién (persona o agente), qué y cuándo | `auditoria:ver` |
 
@@ -33,7 +34,7 @@ Animales, personas, agentes de IA y gastos tienen un botón **Borrar**. Antes de
 | | Se borra de verdad | Se archiva | No se puede todavía |
 | --- | --- | --- | --- |
 | Animal | Solo tiene lo suyo: historial, ficha médica, pesos, estancias, costos previstos, pedidos, traslados | Tiene donaciones, gastos, padrinazgos terminados, solicitudes de adopción, campañas, guiones o publicaciones | Tiene una adopción en curso o un padrinazgo vigente |
-| Persona | Solo tiene su ficha, roles y perfiles | Tiene donaciones, gastos, adopciones, animales que rescató o tuvo en casa, traslados o conversaciones | Tiene animales en su casa, una adopción en curso, un padrinazgo vigente o un reembolso pendiente |
+| Persona | Solo tiene su ficha, roles y perfiles | Tiene donaciones, gastos, compras en rifas, adopciones, animales que rescató o tuvo en casa, traslados o conversaciones | Tiene animales en su casa, una adopción en curso, un padrinazgo vigente o un reembolso pendiente |
 | Agente de IA | Nunca hizo nada | Tiene cambios en la auditoría o registros a su nombre | — |
 | Gasto | Siempre que no esté reembolsado. Si cubría un costo previsto único, ese costo vuelve a estar pendiente | — | Ya se le reembolsó a quien lo pagó |
 
@@ -47,7 +48,7 @@ Animales, personas, agentes de IA y gastos tienen un botón **Borrar**. Antes de
 
 ## Enlaces a la ficha médica
 
-`/f/<token>` es la única página del panel que se abre sin sesión: el token (aleatorio, 24 bytes) es la autorización. En la base queda solo su SHA-256, así que el enlace se muestra una sola vez al crearlo. Vence solo, se revoca desde la ficha médica y cuenta cuántas veces se abrió. No muestra historia, dinero ni datos de personas, salvo el contacto del hogar si se marcó al crearlo.
+`/f/<token>` se abre sin sesión (como el tablero público de rifas, `/r/<slug>`): el token (aleatorio, 24 bytes) es la autorización. En la base queda solo su SHA-256, así que el enlace se muestra una sola vez al crearlo. Vence solo, se revoca desde la ficha médica y cuenta cuántas veces se abrió. No muestra historia, dinero ni datos de personas, salvo el contacto del hogar si se marcó al crearlo.
 
 ## Móvil
 

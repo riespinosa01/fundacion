@@ -1,5 +1,5 @@
 {
-  "id": "47bff3a7-6e3f-4dfb-9163-a18334c532b1",
+  "id": "0eff4230-7edc-4c0c-a061-667ee444144a",
   "prevId": "848acc31-786d-438a-9db1-8d45811b80de",
   "version": "7",
   "dialect": "postgresql",
@@ -345,12 +345,6 @@
           "notNull": true,
           "default": false
         },
-        "archivado_at": {
-          "name": "archivado_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -668,6 +662,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "venta_id": {
+          "name": "venta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "estado": {
           "name": "estado",
           "type": "estado_boleto",
@@ -758,6 +758,19 @@
             "id"
           ],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "boletos_venta_id_ventas_rifa_id_fk": {
+          "name": "boletos_venta_id_ventas_rifa_id_fk",
+          "tableFrom": "boletos",
+          "tableTo": "ventas_rifa",
+          "columnsFrom": [
+            "venta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -3728,12 +3741,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "archivado_at": {
-          "name": "archivado_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -5617,12 +5624,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "archivado_at": {
-          "name": "archivado_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -5674,9 +5675,244 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": true
+    },
+    "public.ventas_rifa": {
+      "name": "ventas_rifa",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "rifa_id": {
+          "name": "rifa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "canal": {
+          "name": "canal",
+          "type": "canal_venta_rifa",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "whatsapp": {
+          "name": "whatsapp",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "instagram": {
+          "name": "instagram",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "persona_id": {
+          "name": "persona_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "numeros": {
+          "name": "numeros",
+          "type": "integer[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto_centavos": {
+          "name": "monto_centavos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metodo": {
+          "name": "metodo",
+          "type": "metodo_pago",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "estado_venta_rifa",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'apartada'"
+        },
+        "pago_id": {
+          "name": "pago_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vendida_at": {
+          "name": "vendida_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "nota": {
+          "name": "nota",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_externo": {
+          "name": "id_externo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "registrada_por": {
+          "name": "registrada_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "ventas_rifa_externo_uq": {
+          "name": "ventas_rifa_externo_uq",
+          "columns": [
+            {
+              "expression": "rifa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id_externo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ventas_rifa_idx": {
+          "name": "ventas_rifa_idx",
+          "columns": [
+            {
+              "expression": "rifa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ventas_rifa_rifa_id_rifas_campana_id_fk": {
+          "name": "ventas_rifa_rifa_id_rifas_campana_id_fk",
+          "tableFrom": "ventas_rifa",
+          "tableTo": "rifas",
+          "columnsFrom": [
+            "rifa_id"
+          ],
+          "columnsTo": [
+            "campana_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ventas_rifa_persona_id_personas_id_fk": {
+          "name": "ventas_rifa_persona_id_personas_id_fk",
+          "tableFrom": "ventas_rifa",
+          "tableTo": "personas",
+          "columnsFrom": [
+            "persona_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "ventas_rifa_pago_id_pagos_id_fk": {
+          "name": "ventas_rifa_pago_id_pagos_id_fk",
+          "tableFrom": "ventas_rifa",
+          "tableTo": "pagos",
+          "columnsFrom": [
+            "pago_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "ventas_rifa_registrada_por_usuarios_id_fk": {
+          "name": "ventas_rifa_registrada_por_usuarios_id_fk",
+          "tableFrom": "ventas_rifa",
+          "tableTo": "usuarios",
+          "columnsFrom": [
+            "registrada_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
     }
   },
   "enums": {
+    "public.canal_venta_rifa": {
+      "name": "canal_venta_rifa",
+      "schema": "public",
+      "values": [
+        "whatsapp",
+        "instagram",
+        "en_persona",
+        "otro"
+      ]
+    },
     "public.categoria_gasto": {
       "name": "categoria_gasto",
       "schema": "public",
@@ -5875,6 +6111,15 @@
         "confirmado",
         "realizado",
         "cancelado"
+      ]
+    },
+    "public.estado_venta_rifa": {
+      "name": "estado_venta_rifa",
+      "schema": "public",
+      "values": [
+        "apartada",
+        "pagada",
+        "anulada"
       ]
     },
     "public.formato_publicacion": {

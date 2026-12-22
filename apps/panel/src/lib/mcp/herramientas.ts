@@ -10,6 +10,7 @@ import * as animales from "../dominio/animales";
 import * as contenido from "../dominio/contenido";
 import * as finanzas from "../dominio/finanzas";
 import * as personas from "../dominio/personas";
+import * as rifas from "../dominio/rifas";
 import * as salud from "../dominio/salud";
 import { origenPanel } from "../origen";
 
@@ -455,6 +456,36 @@ export const HERRAMIENTAS: Herramienta[] = [
     lectura: false,
     entrada: finanzas.NuevaMeta,
     ejecutar: (a, x) => finanzas.crearMeta(a, x),
+  },
+
+  // ─── Rifas ───
+  {
+    nombre: "listar_rifas",
+    titulo: "Rifas y su avance",
+    descripcion: "Premio, precio, números vendidos y apartados, recaudado, por cobrar, fecha del sorteo y ganador.",
+    permisos: ["rifas:ver"],
+    lectura: true,
+    entrada: Vacio,
+    ejecutar: (a) => rifas.listarRifas(a),
+  },
+  {
+    nombre: "ficha_rifa",
+    titulo: "Ficha de una rifa",
+    descripcion: "Sus ventas (con contacto si hay permiso) y los números tomados. Un número que no aparece en `tomados` está libre.",
+    permisos: ["rifas:ver"],
+    lectura: true,
+    entrada: PorId,
+    ejecutar: (a, x) => rifas.fichaRifa(a, String(x.id)),
+  },
+  {
+    nombre: "apartar_numeros_rifa",
+    titulo: "Apartar números de una rifa",
+    descripcion:
+      "Guarda números para alguien: los que pidió (`numeros`) o una `cantidad` al azar o siguientes. Quedan sin pagar: el pago lo confirma una persona en el panel. Si alguno está tomado, no guarda ninguno.",
+    permisos: ["rifas:editar"],
+    lectura: false,
+    entrada: rifas.NuevaVenta.omit({ pagada: true, metodo: true }),
+    ejecutar: (a, x) => rifas.registrarVenta(a, { ...x, pagada: false }),
   },
 ];
 

@@ -47,8 +47,15 @@
     {
       "idx": 6,
       "version": "7",
-      "when": 1797898437143,
-      "tag": "0006_archivado",
+      "when": 1797898437539,
+      "tag": "0006_rifas",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797898845004,
+      "tag": "0007_archivado",
       "breakpoints": true
     }
   ]

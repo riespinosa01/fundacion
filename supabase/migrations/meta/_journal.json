@@ -36,6 +36,13 @@
       "when": 1797806708539,
       "tag": "0004_ficha_medica",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797896989432,
+      "tag": "0005_archivado",
+      "breakpoints": true
     }
   ]
 }

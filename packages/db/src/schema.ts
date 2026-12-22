@@ -31,6 +31,12 @@ const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 };
+/**
+ * Archivado = "borrado" para el equipo, pero con dinero, adopciones o autoría
+ * que hay que conservar: sale de listas, formularios y la web.
+ * Ver apps/panel/src/lib/dominio/borrado.ts.
+ */
+const archivado = { archivadoAt: timestamp("archivado_at", { withTimezone: true }) };
 
 // ─── Enums ──────────────────────────────────────────────────────────────────
 
@@ -246,6 +252,8 @@ export const usuarios = pgTable("usuarios", {
   /** false = sin acceso, sin borrar su historial en auditoría. */
   activo: boolean("activo").notNull().default(true),
   ultimoAccesoAt: timestamp("ultimo_acceso_at", { withTimezone: true }),
+  /** Solo agentes: a las personas con acceso se las desactiva. */
+  ...archivado,
   ...timestamps,
 }).enableRLS();
 
@@ -302,6 +310,7 @@ export const personas = pgTable(
     consentimientoAt: timestamp("consentimiento_at", { withTimezone: true }),
     origen: text("origen"), // instagram, referido, web, evento...
     notas: text("notas"),
+    ...archivado,
     ...timestamps,
   },
   (t) => [
@@ -410,6 +419,7 @@ export const animales = pgTable(
     /** Hogar actual (caché de la estancia abierta). */
     hogarActualId: uuid("hogar_actual_id").references(() => personas.id),
     publicado: boolean("publicado").notNull().default(false),
+    ...archivado,
     ...timestamps,
   },
   (t) => [uniqueIndex("animales_slug_uq").on(t.slug), index("animales_estado_idx").on(t.estado)],

@@ -101,7 +101,7 @@ Antes de cargar datos reales, decidir también si es aceptable que datos de adop
 3. **Probar primero con dos conectores.** Los cinco apuntan a la misma URL y repiten nombres de herramientas; no está documentado cómo lo maneja Grok. Pedir a cada bot `contexto_fundacion` y confirmar que `quienSoy.nombre` es el correcto. Si se confunden, no seguir: pasar a un orquestador propio (ver abajo).
 4. Crear los bots. En cada uno pegar `reglas-comunes.md` y luego su ficha, y pedirle que las recuerde. Marcar el Maestro como bot principal.
 5. Crear la bitácora y dar acceso al equipo.
-6. Para los guiones: dar acceso al panel con rol Contenido a quien graba, que cargue 3 a 5 videos que le sirvieron en Guiones → Lo que funciona, comprobar que recibe los mensajes del bot y confirmar el canal de donación activo.
+6. Para los guiones: dar acceso al panel con rol Contenido a quien graba, que cargue 3 a 5 videos que le sirvieron en Contenido → Lo que funciona, comprobar que recibe los mensajes del bot y confirmar el canal de donación activo.
 7. Cargar las reglas de aprobación de abajo.
 8. Las reglas comunes traen activo el **modo propuesta**: toda escritura pide aprobación. Mantenerlo las dos primeras semanas y relajarlo por tipo de acción, según los errores vistos.
 

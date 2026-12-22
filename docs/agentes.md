@@ -15,6 +15,9 @@ Buena parte de la operación la van a llevar agentes de IA: registrar solicitude
 1. Usuarios → **Nuevo agente de IA**: nombre (p. ej. "Agente de seguimientos") y roles.
 2. Copiar la clave que aparece: se muestra una sola vez. En la base solo queda su SHA-256.
 3. En la ficha del agente se generan claves nuevas (una por harness o entorno) y se revocan. Revocar corta el acceso al instante. Desactivar el agente corta todas sus claves.
+4. **Borrar** (en su ficha) corta sus claves en el acto. Si nunca hizo nada desaparece; si ya registró algo se archiva, para que la auditoría siga diciendo quién fue.
+
+Los agentes no tienen herramientas para borrar: eso lo hace una persona desde el panel.
 
 Conviene un agente por función, con el mínimo de roles: así la auditoría dice qué agente hizo qué y una clave filtrada expone poco.
 

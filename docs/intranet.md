@@ -13,17 +13,36 @@ Back office de la fundación en un subdominio propio (p. ej. `panel.<dominio>`).
 | Sección | Qué permite | Permiso |
 | --- | --- | --- |
 | Inicio | Animales por estado, pedidos de hogar abiertos, solicitudes de adopción, traslados de la semana, vacunas y desparasitaciones por vencer, dinero pendiente | según rol |
-| Animales | Lista con filtros, ficha, crear y editar, cambiar estado, mover a un hogar temporal u otro lugar, registrar eventos (veterinaria, vacunas con fecha de refuerzo…), publicar en la web | `animales:ver` / `animales:editar` |
+| Animales | Lista con filtros, ficha, crear y editar, cambiar estado, mover a un hogar temporal u otro lugar, registrar eventos (veterinaria, vacunas con fecha de refuerzo…), publicar en la web, borrar o archivar | `animales:ver` / `animales:editar` |
 | Ficha médica | Por animal (`/animales/<id>/medica`): cuidado al manipularlo, alergias, condiciones crónicas, alimentación, veterinario de referencia, tratamientos, peso, vacunas y desparasitaciones con aviso de refuerzo, consultas. Enlace de solo lectura para un veterinario o un hogar, sin cuenta, que vence (1 a 30 días) y se puede revocar | `animales:ver` / `animales:editar` (contacto del hogar en el enlace: `personas:contacto`) |
 | Adopciones | Embudo por estado (recibida → en revisión → entrevista → visita → aprobada), solicitudes cerradas, registrar a mano las que llegan por WhatsApp o redes, ficha con respuestas del formulario, responsable, notas e historial. Aprobar reserva al animal; concretar lo marca adoptado, cierra su estancia y cancela sus costos mensuales; devolver lo deja otra vez a cargo. Seguimientos a los 3, 15, 30 y 90 días de la entrega | `adopciones:ver` / `adopciones:editar` |
-| Personas | Lista por rol, ficha (roles, contacto, hogar temporal, animales en su casa, adopciones, donaciones, reembolsos), crear y editar | `personas:ver` / `personas:editar` / `personas:contacto` |
-| Finanzas | Resumen (disponible, costo mensual, ingreso recurrente, punto de equilibrio, reserva, capacidad para más animales), prioridad de financiamiento por animal, libro de movimientos con autor de cada registro, costos previstos y metas. Ver `docs/finanzas.md` | `dinero:ver` / `dinero:editar` |
-| Usuarios | Dar acceso por correo, asignar roles, desactivar; crear agentes de IA y sus claves de MCP | `usuarios:administrar` |
+| Personas | Lista por rol, ficha (roles, contacto, hogar temporal, animales en su casa, adopciones, donaciones, reembolsos), crear, editar y borrar o archivar | `personas:ver` / `personas:editar` / `personas:contacto` |
+| Finanzas | Resumen (disponible, costo mensual, ingreso recurrente, punto de equilibrio, reserva, capacidad para más animales), prioridad de financiamiento por animal, libro de movimientos con autor de cada registro (los gastos se pueden borrar), costos previstos y metas. Ver `docs/finanzas.md` | `dinero:ver` / `dinero:editar` |
+| Usuarios | Dar acceso por correo, asignar roles, desactivar; crear agentes de IA y sus claves de MCP, borrarlos o archivarlos | `usuarios:administrar` |
 | Auditoría | Últimos 200 cambios: quién (persona o agente), qué y cuándo | `auditoria:ver` |
 
 La ficha de cada animal muestra además sus costos previstos, padrinos, lo gastado, lo donado para él y cuánto falta cubrir.
 
 Próximas secciones, en este orden: hogares y traslados (pedidos de hogar), reembolsos, WhatsApp (fase 3, ver `docs/evaluacion-varys.md`) y publicaciones.
+
+## Borrar y archivar
+
+Animales, personas, agentes de IA y gastos tienen un botón **Borrar**. Antes de confirmar, el panel dice qué se pierde, qué se conserva y qué cambia. Según lo que haya detrás pasa una de tres cosas:
+
+| | Se borra de verdad | Se archiva | No se puede todavía |
+| --- | --- | --- | --- |
+| Animal | Solo tiene lo suyo: historial, ficha médica, pesos, estancias, costos previstos, pedidos, traslados | Tiene donaciones, gastos, padrinazgos terminados, solicitudes de adopción, campañas o publicaciones | Tiene una adopción en curso o un padrinazgo vigente |
+| Persona | Solo tiene su ficha, roles y perfiles | Tiene donaciones, gastos, adopciones, animales que rescató o tuvo en casa, traslados o conversaciones | Tiene animales en su casa, una adopción en curso, un padrinazgo vigente o un reembolso pendiente |
+| Agente de IA | Nunca hizo nada | Tiene cambios en la auditoría o registros a su nombre | — |
+| Gasto | Siempre que no esté reembolsado. Si cubría un costo previsto único, ese costo vuelve a estar pendiente | — | Ya se le reembolsó a quien lo pagó |
+
+- **Archivar** saca la ficha de listas, formularios y totales sin tocar el dinero ni el historial. Se encuentra con el filtro "Archivados" (animales y personas) o en "Agentes archivados" (Usuarios), y se deshace con **Restaurar**.
+- Al archivar un animal se cierra su estancia, deja de estar publicado, se revocan los enlaces a su ficha médica y se cancelan sus costos, pedidos y traslados pendientes. Restaurarlo no rehace nada de eso.
+- Borrar o archivar un agente corta sus claves en el acto. Al restaurarlo vuelve desactivado y sin claves.
+- Los usuarios humanos no se borran: se desactivan.
+- El plan se vuelve a calcular al confirmar: si algo cambió mientras tanto, no se borra nada y se pide revisar otra vez.
+- Todo queda en la auditoría, con una **copia completa de lo borrado**. Si alguien pide que se eliminen sus datos personales (LOPDP), borrar su ficha en el panel no basta: hay que quitar también esa copia de `auditoria`.
+- Las reglas están en `src/lib/dominio/borrado.ts`. Al agregar una tabla que apunte a animales, personas, usuarios o gastos, hay que sumarla ahí.
 
 ## Enlaces a la ficha médica
 

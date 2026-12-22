@@ -3,6 +3,7 @@ import { db, schema } from "@/lib/db";
 import { Formulario } from "@/components/formulario";
 import { BotonLink, Campo, CampoSelect, CampoTexto, Tarjeta } from "@/components/ui";
 import type { fichaRifa } from "@/lib/dominio/rifas";
+import { PremiosCampos } from "./premios-campos";
 import { guardarRifa } from "./acciones";
 
 type Rifa = Awaited<ReturnType<typeof fichaRifa>>["rifa"];
@@ -26,7 +27,7 @@ export async function RifaForm({ rifa, fijos = false }: { rifa?: Rifa; fijos?: b
       >
         {rifa && <input type="hidden" name="id" value={rifa.id} />}
         <Campo label="Nombre" name="titulo" required maxLength={120} defaultValue={rifa?.titulo} placeholder="Rifa por Kira" />
-        <Campo label="Premio" name="premio" required defaultValue={rifa?.premio} />
+        <PremiosCampos iniciales={rifa?.premios} />
         <CampoSelect label="Se recauda para" name="animalId" vacio="La fundación en general" defaultValue={rifa?.animalId ?? ""} opciones={animales.map((x): [string, string] => [x.id, `${x.nombre} (${x.slug})`])} />
         <div className="grid gap-5 sm:grid-cols-2">
           <Campo label="Precio de cada número ($)" name="precio" inputMode="decimal" required readOnly={fijos} defaultValue={rifa ? (rifa.precioCentavos / 100).toFixed(2) : "2.00"} ayuda={fijos ? "Ya hay ventas: no se puede cambiar." : undefined} />

@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Esquema: `packages/db/src/schema.ts`. Migraciones: `supabase/migrations/` (42 tablas, probadas en PostgreSQL 16).
+Esquema: `packages/db/src/schema.ts`. Migraciones: `supabase/migrations/` (43 tablas, probadas en PostgreSQL 16).
 
 ## Ejes
 
@@ -8,7 +8,7 @@ Esquema: `packages/db/src/schema.ts`. Migraciones: `supabase/migrations/` (42 ta
 - **Ficha médica:** `fichas_medicas` (datos clínicos), `tratamientos`, `pesos`, `enlaces_ficha_medica`.
 - **Personas:** `personas` (una sola tabla), `persona_roles`, `hogares_temporales`, `disponibilidades`.
 - **Coordinación:** `pedidos_hogar`, `respuestas_pedido`, `traslados`, `solicitudes_adopcion`.
-- **Dinero:** `campanas`, `rifas`, `ventas_rifa`, `boletos`, `pagos`, `suscripciones`, `tarjetas`, `gastos`, `reembolsos`.
+- **Dinero:** `campanas`, `rifas`, `premios_rifa`, `ventas_rifa`, `boletos`, `pagos`, `suscripciones`, `tarjetas`, `gastos`, `reembolsos`.
 - **Contenido y difusión:** `guiones`, `aprendizajes_contenido` (lo que le funciona a quien graba), `publicaciones`, `publicacion_medios`, `enlaces`, `aliados`, `redes_persona`, `solicitudes_apoyo`.
 - **WhatsApp:** `plantillas_whatsapp`, `conversaciones`, `mensajes`.
 - **Sistema:** `fundacion`, `usuarios`, `auditoria`.

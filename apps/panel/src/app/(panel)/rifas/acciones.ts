@@ -56,9 +56,23 @@ export async function importarVentas(_previo: Resultado, form: FormData): Promis
   return { ok: r.valor };
 }
 
-export async function registrarSorteo(_previo: Resultado, form: FormData): Promise<Resultado> {
-  const r = await conActor((a) => rifas.registrarSorteo(a, leerForm(form)));
+export async function sortear(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const r = await conActor((a) => rifas.sortear(a, leerForm(form)));
   if (!r.ok) return { error: r.error };
   revalidar();
   return { ok: r.valor };
+}
+
+export async function guardarEvidencia(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const r = await conActor((a) => rifas.guardarEvidencia(a, leerForm(form)));
+  if (!r.ok) return { error: r.error };
+  revalidar();
+  return { ok: "Enlace guardado." };
+}
+
+export async function marcarAvisado(_previo: Resultado, form: FormData): Promise<Resultado> {
+  const r = await conActor((a) => rifas.marcarAvisado(a, String(form.get("id"))));
+  if (!r.ok) return { error: r.error };
+  revalidar();
+  return { ok: "Marcado." };
 }

@@ -19,6 +19,7 @@ export function Formulario({
   className = "space-y-4",
   extra,
   limpiarAlGuardar = true,
+  confirmar,
 }: {
   accion: (previo: Resultado, form: FormData) => Promise<Resultado>;
   children?: ReactNode;
@@ -29,6 +30,8 @@ export function Formulario({
   extra?: ReactNode;
   /** false: tras guardar, los campos quedan con lo enviado (formularios de edición). */
   limpiarAlGuardar?: boolean;
+  /** Pregunta antes de enviar, para lo que no se puede deshacer. */
+  confirmar?: string;
 }) {
   const [estado, enviar, pendiente] = useActionState(accion, undefined);
   const ref = useRef<HTMLFormElement>(null);
@@ -46,6 +49,7 @@ export function Formulario({
       className={className}
       onSubmit={(e) => {
         e.preventDefault();
+        if (confirmar && !window.confirm(confirmar)) return;
         const datos = new FormData(e.currentTarget);
         startTransition(() => enviar(datos));
       }}

@@ -229,6 +229,16 @@ export const HERRAMIENTAS: Herramienta[] = [
     entrada: PorId,
     ejecutar: (a, x) => personas.fichaPersona(a, String(x.id)),
   },
+  {
+    nombre: "crear_persona",
+    titulo: "Crear una persona",
+    descripcion:
+      "Ficha nueva en Personas (donante, hogar temporal, voluntaria, proveedor…). Antes usa buscar_personas para no duplicar: si el WhatsApp o el correo ya existen, no la crea. No da acceso al panel. Para una solicitud de adopción usa crear_solicitud_adopcion, que ya crea a la persona.",
+    permisos: ["personas:crear_mcp"],
+    lectura: false,
+    entrada: personas.NuevaPersona,
+    ejecutar: (a, x) => personas.crearPersona(a, x),
+  },
 
   // ─── Adopciones ───
   {
@@ -462,7 +472,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     nombre: "listar_rifas",
     titulo: "Rifas y su avance",
-    descripcion: "Premio, precio, números vendidos y apartados, recaudado, por cobrar, fecha del sorteo y ganador.",
+    descripcion: "Premios (con su número ganador si ya se sorteó), precio, números vendidos y apartados, recaudado, por cobrar y fecha del sorteo.",
     permisos: ["rifas:ver"],
     lectura: true,
     entrada: Vacio,

@@ -24,6 +24,19 @@ export function leerNumeros(texto: string): { numeros: number[]; malos: string[]
   return { numeros: [...numeros].sort((a, b) => a - b), malos };
 }
 
+export const MAX_PREMIOS = 100;
+
+/** "Canasta navideña y 3 premios más". */
+export const resumenPremios = (premios: { nombre: string }[]) =>
+  premios.length === 0 ? "Sin premios" : premios.length === 1 ? premios[0].nombre : `${premios[0].nombre} y ${premios.length - 1} ${premios.length === 2 ? "premio" : "premios"} más`;
+
+/** Números ganadores en el orden en que se escribieron: el primero es el del primer premio. */
+export function leerGanadores(texto: string): { numeros: number[]; malos: string[]; repetidos: number[] } {
+  const partes = texto.split(/[\s,;]+/).filter(Boolean);
+  const numeros = partes.filter((x) => /^\d{1,5}$/.test(x)).map(Number);
+  return { numeros, malos: partes.filter((x) => !/^\d{1,5}$/.test(x)), repetidos: [...new Set(numeros.filter((n, i) => numeros.indexOf(n) !== i))] };
+}
+
 /** Cómo aparece quien compró en el tablero público: "Myriam O." o "@kar***". Nunca el contacto. */
 export function compradorPublico(v: { nombre: string; instagram: string | null }): string {
   if (v.instagram) return `@${v.instagram.slice(0, 3)}***`;
@@ -39,6 +52,12 @@ export function mensajeVenta(v: { nombre: string; numeros: number[]; estado: str
   return v.estado === "pagada"
     ? `¡Gracias, ${nombre}! 🐾 Recibimos tu pago de ${rifa.montoTexto}. ${uno ? "Tu número" : "Tus números"} en "${rifa.titulo}": ${lista}. Puedes verlos aquí: ${rifa.url}`
     : `¡Hola, ${nombre}! 🐾 Te guardamos ${uno ? "este número" : "estos números"} en "${rifa.titulo}": ${lista}. El total es ${rifa.montoTexto}. Cuando hagas la transferencia, mándanos el comprobante por aquí para confirmarlos.`;
+}
+
+/** Mensaje para avisarle a quien ganó un premio. */
+export function mensajeGanador(g: { nombre: string; numero: number; premio: string }, rifa: { titulo: string; total: number; url: string }) {
+  const nombre = g.nombre.trim().split(/\s+/)[0];
+  return `¡Felicidades, ${nombre}! 🎉 Tu número ${numeroRifa(g.numero, rifa.total)} ganó en "${rifa.titulo}". Tu premio: ${g.premio}. Escríbenos por aquí para coordinar la entrega. Los resultados están en ${rifa.url}. ¡Gracias por ayudar! 🐾`;
 }
 
 // ─── Importar desde la hoja de cálculo ───

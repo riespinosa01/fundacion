@@ -19,6 +19,8 @@ Buena parte de la operación la van a llevar agentes de IA: registrar solicitude
 
 Los agentes no tienen herramientas para borrar: eso lo hace una persona desde el panel.
 
+**Agente con casi todo (pseudo administrador):** marcarle Coordinación, Finanzas y Contenido. Junta todos los permisos menos administrar usuarios y ver la auditoría, que ningún agente puede tener.
+
 Conviene un agente por función, con el mínimo de roles: así la auditoría dice qué agente hizo qué y una clave filtrada expone poco.
 
 El equipo de bots, sus límites y las instrucciones de cada uno están en `docs/equipo-agentes/README.md`.
@@ -56,7 +58,7 @@ Empieza siempre por `contexto_fundacion`: trae tus permisos, la fecha de hoy (Am
 | Contexto | `contexto_fundacion` | |
 | Animales | `buscar_animales`, `ficha_animal` (con dinero si hay permiso) | `cambiar_estado_animal`, `registrar_evento_animal` (vacunas con `producto` y `proximaFecha`), `mover_animal` |
 | Ficha médica | `ficha_medica`, `refuerzos_pendientes` | `actualizar_datos_clinicos`, `registrar_tratamiento`, `terminar_tratamiento`, `registrar_peso`, `crear_enlace_ficha_medica` |
-| Personas | `buscar_personas`, `ficha_persona` | |
+| Personas | `buscar_personas`, `ficha_persona` | `crear_persona` (solo Coordinación; no edita ni da acceso al panel) |
 | Adopciones | `listar_solicitudes`, `ficha_solicitud`, `seguimientos_pendientes` | `crear_solicitud_adopcion`, `cambiar_estado_solicitud`, `actualizar_solicitud`, `registrar_seguimiento` |
 | Contenido | `contexto_contenido`, `pendientes_guiones`, `listar_guiones`, `ficha_guion` | `crear_guion`, `actualizar_guion`, `registrar_aprendizaje` |
 | Finanzas | `resumen_financiero`, `prioridad_animales`, `movimientos`, `costos_previstos`, `metas` | `registrar_gasto`, `registrar_ingreso`, `crear_costo_previsto`, `cerrar_costo_previsto`, `crear_meta` |

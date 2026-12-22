@@ -3,6 +3,14 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // El esquema vive en packages/db como TypeScript sin compilar.
   transpilePackages: ["@fundacion/db"],
+  // Los guiones estuvieron en /guiones: los enlaces ya enviados siguen sirviendo.
+  async redirects() {
+    return [
+      { source: "/guiones", destination: "/contenido", permanent: false },
+      { source: "/guiones/aprendizajes", destination: "/contenido/aprendizajes", permanent: false },
+      { source: "/guiones/:id", destination: "/contenido/guiones/:id", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

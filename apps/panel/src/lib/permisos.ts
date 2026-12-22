@@ -15,6 +15,7 @@ export const PERMISOS = [
   "animales:editar",
   "personas:ver",
   "personas:editar",
+  "personas:crear_mcp", // que un agente de IA cree personas; en el panel basta con personas:editar
   "personas:contacto", // WhatsApp, correo y cédula (datos personales, LOPDP)
   "adopciones:ver",
   "adopciones:editar",
@@ -38,6 +39,7 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     "animales:editar",
     "personas:ver",
     "personas:editar",
+    "personas:crear_mcp",
     "personas:contacto",
     "adopciones:ver",
     "adopciones:editar",

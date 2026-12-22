@@ -19,6 +19,7 @@ const PERMISO_TEXTO: Record<string, string> = {
   "animales:editar": "Editar animales",
   "personas:ver": "Ver personas",
   "personas:editar": "Editar personas",
+  "personas:crear_mcp": "Crear personas (agentes de IA)",
   "personas:contacto": "Ver datos de contacto",
   "adopciones:ver": "Ver adopciones",
   "adopciones:editar": "Gestionar adopciones",

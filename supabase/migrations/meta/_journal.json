@@ -43,6 +43,13 @@
       "when": 1797897406546,
       "tag": "0005_guiones",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797898437539,
+      "tag": "0006_rifas",
+      "breakpoints": true
     }
   ]
 }

@@ -351,7 +351,11 @@ export default async function FichaAnimal({ params }: Props) {
 
           <Tarjeta titulo="Web pública">
             <p className="text-sm">
-              {animal.publicado ? "Se muestra en la web." : "No se muestra en la web."}
+              {!animal.publicado || animal.estado === "fallecido"
+                ? "No se muestra en la web."
+                : animal.estado === "adoptado"
+                  ? "Ya no sale en la lista de adopción; su página sigue abierta."
+                  : "Se muestra en la web (los cambios tardan unos 5 minutos)."}
               <span className="block text-xs text-muted">Dirección: /adopta/{animal.slug}</span>
             </p>
             {publicar && (

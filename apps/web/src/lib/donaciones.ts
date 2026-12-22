@@ -62,7 +62,7 @@ export async function prepararDonacion(input: DonacionInput, origenUrl: string):
   const db = getDb();
   if (!db) {
     if (usarPayphone) throw new Error("Payphone requiere base de datos");
-    console.info("[donaciones] sin DATABASE_URL: donación de prueba no guardada", {
+    console.info("[donaciones] sin base de datos: donación de prueba no guardada", {
       frecuencia: input.frecuencia,
       monto: input.montoCentavos,
     });

@@ -52,7 +52,7 @@ export async function POST(req: Request) {
 
   const db = getDb();
   if (!db) {
-    console.info("[formularios] sin DATABASE_URL: formulario de prueba no guardado", d.tipo);
+    console.info("[formularios] sin base de datos: formulario de prueba no guardado", d.tipo);
     return NextResponse.json({ ok: true, demo: true });
   }
 

@@ -26,6 +26,8 @@ import { Badge, BotonLink, Campo, CampoSelect, CampoTexto, Casilla, Dato, Datos,
 import { CamposEvento } from "@/components/campos-evento";
 import { EstadoRefuerzo } from "@/components/salud";
 import { refuerzosPendientes } from "@/lib/dominio/salud";
+import { FotosAnimal } from "@/components/fotos-animal";
+import { fotosAnimal } from "@/lib/dominio/fotos";
 import { AvisoArchivado, Borrar } from "@/components/borrar";
 import { borrarAnimal, cambiarEstado, cambiarPublicado, moverAnimal, planBorrarAnimal, registrarEvento, restaurarAnimal } from "../acciones";
 import { crearCostoPrevisto } from "../../finanzas/acciones";
@@ -59,7 +61,8 @@ export default async function FichaAnimal({ params }: Props) {
   const editar = puedeEditar && !archivado;
   const publicar = !archivado && (editar || p.has("contenido:editar"));
 
-  const [eventos, estancias, hogares, solicitudes, finanzas, salud] = await Promise.all([
+  const [fotos, eventos, estancias, hogares, solicitudes, finanzas, salud] = await Promise.all([
+    fotosAnimal(usuario, id),
     db()
       .select({
         id: schema.animalEventos.id,
@@ -163,6 +166,10 @@ export default async function FichaAnimal({ params }: Props) {
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <div className="min-w-0 space-y-5">
+          <Tarjeta titulo="Fotos">
+            <FotosAnimal animalId={id} nombre={animal.nombre} fotos={fotos} editar={publicar} />
+          </Tarjeta>
+
           <Tarjeta titulo="Datos">
             <Datos>
               <Dato etiqueta="Tamaño">{animal.tamano ? TAMANO[animal.tamano] : "Sin dato"}</Dato>

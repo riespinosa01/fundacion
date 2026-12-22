@@ -13,7 +13,7 @@ Back office de la fundación en un subdominio propio (p. ej. `panel.<dominio>`).
 | Sección | Qué permite | Permiso |
 | --- | --- | --- |
 | Inicio | Animales por estado, pedidos de hogar abiertos, solicitudes de adopción, traslados de la semana, vacunas y desparasitaciones por vencer, dinero pendiente | según rol |
-| Animales | Lista con filtros, ficha, crear y editar, cambiar estado, mover a un hogar temporal u otro lugar, registrar eventos (veterinaria, vacunas con fecha de refuerzo…), publicar en la web, borrar o archivar | `animales:ver` / `animales:editar` |
+| Animales | Lista con filtros, ficha, crear y editar, cambiar estado, mover a un hogar temporal u otro lugar, registrar eventos (veterinaria, vacunas con fecha de refuerzo…), publicar en la web, borrar o archivar. Fotos: ver abajo | `animales:ver` / `animales:editar` (publicar y fotos: también `contenido:editar`) |
 | Ficha médica | Por animal (`/animales/<id>/medica`): cuidado al manipularlo, alergias, condiciones crónicas, alimentación, veterinario de referencia, tratamientos, peso, vacunas y desparasitaciones con aviso de refuerzo, consultas. Enlace de solo lectura para un veterinario o un hogar, sin cuenta, que vence (1 a 30 días) y se puede revocar | `animales:ver` / `animales:editar` (contacto del hogar en el enlace: `personas:contacto`) |
 | Adopciones | Embudo por estado (recibida → en revisión → entrevista → visita → aprobada), solicitudes cerradas, registrar a mano las que llegan por WhatsApp o redes, ficha con respuestas del formulario, responsable, notas e historial. Aprobar reserva al animal; concretar lo marca adoptado, cierra su estancia y cancela sus costos mensuales; devolver lo deja otra vez a cargo. Seguimientos a los 3, 15, 30 y 90 días de la entrega | `adopciones:ver` / `adopciones:editar` |
 | Personas | Lista por rol, ficha (roles, contacto, hogar temporal, animales en su casa, adopciones, donaciones, reembolsos), crear, editar y borrar o archivar | `personas:ver` / `personas:editar` / `personas:contacto` |
@@ -26,6 +26,17 @@ Back office de la fundación en un subdominio propio (p. ej. `panel.<dominio>`).
 La ficha de cada animal muestra además sus costos previstos, padrinos, lo gastado, lo donado para él y cuánto falta cubrir.
 
 Próximas secciones, en este orden: hogares y traslados (pedidos de hogar), reembolsos, WhatsApp (fase 3, ver `docs/evaluacion-varys.md`) y publicaciones.
+
+## Fotos de los animales
+
+En la ficha del animal, tarjeta **Fotos**. Las suben y ordenan Coordinación y Contenido; el resto solo las ve.
+
+- Se eligen varias a la vez, también desde la galería o la cámara del teléfono. JPG, PNG o WebP (el iPhone convierte sus HEIC solo), hasta 20 por animal.
+- Al tocar una foto se puede describir (texto alternativo), mover, hacer portada o borrar. **La primera es siempre la portada**; si se borra, pasa a serlo la siguiente.
+- **Tamaño:** Vercel corta las peticiones de más de 4,5 MB. El navegador achica cada foto a 2000 px y las manda de una en una; el servidor rechaza más de 4 MB. Los límites están en `src/lib/fotos.ts`.
+- **Ubicación:** el servidor vuelve a codificar cada foto como JPG sin metadatos (EXIF), para no publicar dónde se tomó, que puede ser la casa de un hogar temporal.
+- **Dónde quedan:** el archivo en el bucket público `animales` de Supabase Storage y la fila en `medios`, con `ruta_storage` = `animales/<id del animal>/<archivo>.jpg` (incluye el bucket). Cualquiera con la dirección exacta de una foto puede verla, aunque el animal no esté publicado o esté archivado.
+- Borrar una foto o un animal borra también sus archivos; archivar un animal los conserva. Las reglas están en `src/lib/dominio/fotos.ts`.
 
 ## Borrar y archivar
 
@@ -105,12 +116,20 @@ Sin contraseñas: **Supabase Auth con enlace y código por correo**.
    ```
 4. **SMTP propio (obligatorio en producción):** el correo incluido de Supabase envía muy pocos mensajes por hora. Configurar uno (p. ej. Resend) en Authentication → SMTP Settings, con remitente del dominio de la fundación.
 
+5. **Storage (fotos):** crear el bucket una vez, en el editor SQL. Es público para leer y no lleva políticas: solo el panel escribe, con la clave de servicio.
+   ```sql
+   insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+   values ('animales', 'animales', true, 5242880, '{image/jpeg}')
+   on conflict (id) do nothing;
+   ```
+
 ## Variables de entorno (`apps/panel`)
 
 | Variable | Para qué |
 | --- | --- |
 | `DATABASE_URL` | La misma base que la web. |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Auth. Sin ellas, en desarrollo se activa el modo dev; en producción el login muestra un error. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Subir y borrar fotos en Storage. Solo se usa en el servidor; nunca con el prefijo `NEXT_PUBLIC_`. La crea la integración de Supabase en Vercel. |
 | `PANEL_ADMIN_EMAILS` | Correos separados por coma que entran como admin la primera vez. |
 | `PANEL_URL` | Opcional: `https://panel.<dominio>`, para los enlaces del correo. Si falta, se toma del host de la petición. |
 
@@ -125,6 +144,13 @@ npm run dev:panel        # http://localhost:3001
 ```
 
 Sin variables de Supabase y fuera de producción, el login ofrece **entrar como cualquier usuario activo** de la base local (uno por rol en `seed.sql`), para probar permisos sin correos. Este modo nunca se activa en un build de producción.
+
+Para probar fotos sin tocar producción, `npm run storage:local` imita Supabase Storage y guarda los archivos en `apps/panel/.storage-local/`. Agregar a `apps/panel/.env.local` (y a `apps/web/.env.local`, para verlas en la web), sin la clave `ANON` para conservar el modo de desarrollo:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_SERVICE_ROLE_KEY=local
+```
 
 ## Despliegue
 

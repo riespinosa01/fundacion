@@ -27,7 +27,8 @@ npm -w @fundacion/web run dev
 - Los cambios del panel tardan unos 5 minutos en verse (ISR).
 - Conexión: `DATABASE_URL` o, si falta, `POSTGRES_URL` (la crea la integración de Supabase en Vercel, solo en producción). Las vistas previas no tienen base: usan animales de ejemplo y no guardan formularios.
 - Con la base conectada, las solicitudes de adopción, los hogares temporales, el voluntariado y las donaciones de la web se guardan y se ven en el panel.
-- Las fotos salen de la tabla `medios`. El panel aún no permite subirlas: mientras tanto se muestra una ilustración.
+- Las fotos se suben en la ficha del panel (tabla `medios`, archivos en Supabase Storage). La primera es la portada, y también la imagen al compartir el enlace. Un animal sin fotos muestra una ilustración.
+- `NEXT_PUBLIC_SUPABASE_URL` es necesaria **al construir**: de ahí sale el servidor de imágenes permitido en `next.config.ts`. Si falta, las fotos no cargan.
 
 ## Cambiar contenido y diseño
 
